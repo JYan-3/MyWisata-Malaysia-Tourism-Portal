@@ -9,7 +9,7 @@ import { EMPTY_PERSONAL_DETAILS, samePersonalTravelDetails, type PersonalTravelD
 import { personalTravelDetailsSchema } from "@/lib/validation/travel-details";
 import { requestTravelDetails, travelDetailsErrorKey } from "@/lib/profile/travel-details-client";
 
-export function PersonalTravelDetailsPanel({ userId }: { userId: string }) {
+export function PersonalTravelDetailsPanel({ userId, onSaved }: { userId: string; onSaved?: () => void }) {
   const { t } = useTranslation("customer");
   const { confirm } = useAppDialog();
   const [reload, setReload] = useState(0);
@@ -46,7 +46,7 @@ export function PersonalTravelDetailsPanel({ userId }: { userId: string }) {
         method, signal: controller.signal,
         ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
       });
-      if (!controller.signal.aborted) { setResult({ key: requestKey, data, error: null }); setEditing(false); }
+      if (!controller.signal.aborted) { setResult({ key: requestKey, data, error: null }); setEditing(false); onSaved?.(); }
     } catch (cause) { if (!controller.signal.aborted) setError(travelDetailsErrorKey(cause)); }
     finally { if (!controller.signal.aborted) setBusy(false); }
   }

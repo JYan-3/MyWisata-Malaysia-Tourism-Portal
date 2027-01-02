@@ -14,7 +14,7 @@ describe("customer wallet transaction history display contract", () => {
   });
 
   it("uses the regular site font for transaction amounts", () => {
-    expect(source).toContain("font-sans font-bold ${amountClass}");
+    expect(source).toContain("font-sans font-bold tabular-nums ${amountClass}");
     expect(source).not.toContain("font-[family-name:var(--font-mono)]");
   });
 
@@ -28,7 +28,7 @@ describe("customer wallet transaction history display contract", () => {
   it("uses localized transaction labels and dates", () => {
     expect(source).toContain('t(`ui.wallet.transactionType.${transaction.type}`');
     expect(source).not.toContain("defaultValue");
-    expect(source).toContain('toLocaleDateString(locale, { timeZone: "Asia/Kuala_Lumpur" })');
+    expect(source).toContain('timeZone: "Asia/Kuala_Lumpur"');
   });
 
   it("aborts slow history reads and retains its existing retry state", () => {

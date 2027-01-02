@@ -165,7 +165,7 @@ describe("vouchers at checkout", () => {
     refusals = { PLAT: "customerLimit" };
     await open(["SAVE10", "PLAT"]);
     const links = findElements(container, (element) => element.tagName === "A" && (element.getAttribute("href") ?? "").startsWith("/customer/cart"));
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/customer/cart"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/customer/cart", "/customer/cart"]);
   });
 
   it("ignores vouchers for a guest", async () => {

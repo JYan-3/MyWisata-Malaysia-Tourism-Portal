@@ -60,9 +60,11 @@ vi.mock("@/components/customer/customer-page-shell", () => ({
 vi.mock("@/components/customer/wallet/payout-readiness", () => ({
   PayoutReadiness: () => null,
 }));
-vi.mock("@/components/customer/wallet/withdrawal-list", () => ({
-  WithdrawalList: () => null,
-  WithdrawalHistory: () => null,
+vi.mock("@/components/ui/dialog", () => ({
+  Dialog: ({ open, children }: { open: boolean; children?: React.ReactNode }) => (open ? <div role="dialog">{children}</div> : null),
+  DialogContent: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  DialogHeader: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  DialogTitle: ({ children }: { children?: React.ReactNode }) => <h2>{children}</h2>,
 }));
 vi.mock("@/components/customer/wallet/customer-transaction-history", () => ({
   CustomerTransactionHistory: () => null,

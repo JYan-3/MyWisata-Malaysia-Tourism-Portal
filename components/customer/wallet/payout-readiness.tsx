@@ -52,8 +52,8 @@ export function PayoutReadiness({ readiness, connectStatus, error, requestId, bu
     : t("ui.wallet.setupWhenWithdrawing");
 
   return <CustomerPanel className="mb-8"><div className="flex flex-wrap items-center gap-3">
-    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${ready ? "bg-primary/15" : warning ? "bg-amber-100 dark:bg-amber-500/15" : failed ? "bg-red-100 dark:bg-red-500/15" : "bg-muted"}`}>
-      {ready ? <CheckCircle2 size={16} className="text-primary" /> : warning ? <Clock size={16} className="text-amber-600 dark:text-amber-300" /> : failed ? <AlertCircle size={16} className="text-red-600 dark:text-red-300" /> : <Building2 size={16} className="text-muted-foreground" />}
+    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${ready ? "bg-primary/15" : "bg-secondary"}`}>
+      {ready ? <CheckCircle2 size={16} className="text-primary" /> : warning ? <Clock size={16} className="text-primary" /> : failed ? <AlertCircle size={16} className="text-destructive" /> : <Building2 size={16} className="text-muted-foreground" />}
     </div>
     <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-0"><p className="text-sm font-semibold text-foreground">{title}</p><p className="mt-0.5 text-xs text-muted-foreground">{description}</p>{error && <ApiErrorNotice message={error} requestId={requestId} />}{readiness?.destinationSummary && <p className="mt-1 text-xs text-muted-foreground">{readiness.destinationSummary.displayLabel}</p>}{readiness?.lastProviderCheckAt && <p className="mt-1 text-[11px] text-muted-foreground">{formatDateTime(readiness.lastProviderCheckAt, i18n.language as AppLocale)}</p>}<p className="mt-1 text-xs text-muted-foreground">{t("ui.wallet.stripePrivacy")}</p></div>
     {readiness?.nextAction === "verify_email" && <Button asChild size="sm"><Link href="/customer/profile">{t("ui.profileWizard.title")}</Link></Button>}

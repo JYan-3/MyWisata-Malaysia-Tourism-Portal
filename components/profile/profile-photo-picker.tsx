@@ -97,7 +97,7 @@ export function ProfilePhotoPicker({
           aria-describedby={error ? `${photoDescriptionId} ${photoErrorId}` : photoDescriptionId}
           className={variant === "wizard"
             ? "flex min-h-44 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
-            : "group relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-secondary text-primary transition hover:ring-2 hover:ring-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"}
+            : "group relative flex size-24 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-secondary text-primary transition hover:ring-2 hover:ring-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"}
           style={variant === "wizard" ? {
             borderColor: error ? "var(--destructive)" : previewUrl ? "var(--primary)" : "var(--border)",
             backgroundColor: previewUrl ? "color-mix(in srgb, var(--primary) 6%, transparent)" : "transparent",
@@ -188,12 +188,10 @@ export function ProfilePhotoPicker({
           {error && <p id={photoErrorId} className="text-xs text-destructive" role="alert">{error}</p>}
         </div>
       ) : (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="space-y-2">
-            {photoPicker}
-            <span className="block text-xs text-muted-foreground">{photoDescription}</span>
-            {error && <p id={photoErrorId} className="text-xs text-destructive" role="alert">{error}</p>}
-          </div>
+        <div className="flex flex-col items-center gap-3">
+          {photoPicker}
+          <span className="text-xs text-muted-foreground">{photoDescription}</span>
+          {error && <p id={photoErrorId} className="text-xs text-destructive" role="alert">{error}</p>}
         </div>
       )}
 

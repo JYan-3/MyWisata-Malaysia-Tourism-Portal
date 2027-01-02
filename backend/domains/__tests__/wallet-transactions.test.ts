@@ -68,6 +68,7 @@ describe('getWalletTransactions', () => {
       orderId: 'order-1',
       orderReference: "ORD-1061",
       withdrawalId: null,
+      withdrawalStatus: null,
       type: 'earnings',
       amount: 12.5,
       bucket: 'earnings',

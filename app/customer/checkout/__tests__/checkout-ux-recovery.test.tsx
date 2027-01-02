@@ -262,4 +262,49 @@ describe('Checkout UX honest states & recovery', () => {
     expect(container.textContent).toContain('Remaining card payment must be at least RM2.00.');
     expect(findElements(container, (n) => n.tagName === 'BUTTON').at(-1)!.hasAttribute('disabled')).toBe(true);
   });
+
+  const emailField = () => findElements(container, (el) => el.id === 'checkout-contact-email');
+  const button = (text: string) => findElements(container, (el) => el.tagName === 'BUTTON' && el.textContent === text)[0];
+
+  it('shows a member their contact details as text and opens the fields on Change', async () => {
+    await act(async () => { root.render(<CheckoutPage />); await settle(); });
+    expect(emailField()).toHaveLength(0);
+    expect(container.textContent).toContain('aisyah@example.com');
+    await act(async () => { button('Change').dispatchEvent(new TestEvent('click', { bubbles: true })); });
+    expect((emailField()[0] as TestElement & { value: string }).value).toBe('aisyah@example.com');
+  });
+
+  it('opens the fields at once for a guest and for a member without an email', async () => {
+    for (const user of [null, { id: 'user-2', name: 'Ben' }]) {
+      mocks.currentUser = user;
+      await act(async () => { root.render(<CheckoutPage key={user?.id ?? 'guest'} />); await settle(); });
+      expect(emailField()).toHaveLength(1);
+    }
+  });
+
+  it('opens the fields when the saved email is refused, and keeps them open while it is corrected', async () => {
+    mocks.currentUser = { id: 'user-3', name: 'Chong', email: 'not-an-email' };
+    const cart = mocks.cart();
+    mocks.cart.mockReturnValue({ ...cart, activities: [{ ...cart.activities[0], categorySlug: 'retail' }] });
+    await act(async () => { root.render(<CheckoutPage />); await settle(); });
+    expect(emailField()).toHaveLength(0);
+    const bar = findElements(container, (el) => el.getAttribute('data-cart-bar') === '')[0];
+    await act(async () => { findElements(bar, (el) => el.tagName === 'BUTTON')[0].dispatchEvent(new TestEvent('click', { bubbles: true })); await settle(); });
+    expect(emailField()).toHaveLength(1);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(emailField()[0]), 'value')?.set?.call(emailField()[0], 'chong@example.com');
+      emailField()[0].dispatchEvent(new TestEvent('input', { bubbles: true }));
+      await settle();
+    });
+    expect(emailField()).toHaveLength(1);
+  });
+
+  it('keeps Pay in the bottom bar off, with the reason, until a way to eat is chosen', async () => {
+    await act(async () => { root.render(<CheckoutPage />); await settle(); });
+    const bar = findElements(container, (el) => el.getAttribute('data-cart-bar') === '')[0];
+    const pay = findElements(bar, (el) => el.tagName === 'BUTTON')[0] as TestElement & { disabled: boolean };
+    expect(pay.disabled).toBe(true);
+    expect(findElements(bar, (el) => el.getAttribute('role') === 'status')[0].textContent).toBe(en.ui.checkout.foodServiceModeRequired);
+    expect(findElements(container, (el) => el.tagName === 'INPUT' && el.getAttribute('type') === 'radio' && (el as TestElement & { checked: boolean }).checked)).toHaveLength(0);
+  });
 });

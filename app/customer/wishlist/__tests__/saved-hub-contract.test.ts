@@ -14,7 +14,7 @@ describe("saved hub UI contract", () => {
   it("uses the standard title and never a heart", () => {
     const client = readFileSync(clientPath, "utf8");
 
-    expect(client).toContain('eyebrow={tCustomer("ui.wishlist.shortlist")}');
+    expect(client).toContain('<CustomerPageTitle title={tCustomer("ui.wishlist.title")} />');
     // The standard title has no Explore link (the empty state keeps its own).
     expect(client.match(/ui\.wishlist\.explore/g)).toHaveLength(1);
     expect(client).not.toContain("Heart");
@@ -29,7 +29,7 @@ describe("saved hub UI contract", () => {
     const activityCard = readFileSync(activityCardPath, "utf8");
     expect(client).toContain('tCustomer("ui.wishlist.allSaved")');
     expect(client).toContain('tCustomer("ui.wishlist.placesTab")');
-    expect(client).toContain('tCustomer("ui.wishlist.savedExperiences")');
+    expect(client).toContain('tCustomer("ui.wishlist.productsTab")');
     expect(client).not.toContain("ui.cart.selected");
     expect(client).toContain("useSavedDestinations");
     // Canonical page is /customer/saved
@@ -54,29 +54,19 @@ describe("saved hub UI contract", () => {
     }
   });
 
-  it("renders Saved Places, Saved Hotels, and Saved Items as single-row CardCarousels with Title Case English headings", () => {
+  it("shows every kind of saved card in one grid with the shared pager", () => {
     const client = readFileSync(clientPath, "utf8");
-    const destinationCard = readFileSync(savedDestinationCardPath, "utf8");
-    const enMessages = JSON.parse(readFileSync(resolve(process.cwd(), "app/i18n/locales/en/customer.json"), "utf8")) as { ui: { wishlist: Record<string, string> } };
-
-    expect(client.match(/<CardCarousel\b/g)).toHaveLength(3);
-    expect(client).not.toContain("<Pagination");
-    expect(client).not.toContain("PLACES_PAGE_SIZE");
-    expect(client).not.toContain("HOTELS_PAGE_SIZE");
-    expect(client).not.toContain("EXPERIENCES_PAGE_SIZE");
-    expect(destinationCard).toContain("<CardFrame");
-    expect(enMessages.ui.wishlist.title).toBe("Saved Places & Items");
-    expect(enMessages.ui.wishlist.allSaved).toBe("All Saved");
-    expect(enMessages.ui.wishlist.savedPlaces).toBe("Saved Places");
-    expect(enMessages.ui.wishlist.savedHotels).toBe("Saved Hotels");
-    expect(enMessages.ui.wishlist.savedExperiences).toBe("Saved Items");
+    expect(client).toContain("<CustomerCardGrid");
+    expect(client).toContain("<Pagination");
+    expect(client).not.toContain("<CardCarousel");
+    expect(readFileSync(savedDestinationCardPath, "utf8")).toContain("<CardFrame");
   });
 
   it("uses the unified, unlabelled product card for Saved experiences", () => {
     const client = readFileSync(clientPath, "utf8");
-    const savedActivityCard = client.match(/<ProductCard key=\{activity\.id\}[\s\S]*?\/>/)?.[0] ?? "";
+    const savedActivityCard = client.match(/<ProductCard key=[\s\S]*?\/>/)?.[0] ?? "";
 
-    expect(savedActivityCard).toContain("listing={toDiscoveryCatalogueCard(activity, { labels: false })}");
+    expect(savedActivityCard).toContain("listing={toDiscoveryCatalogueCard(entry.activity, { labels: false })}");
     expect(savedActivityCard).toContain('returnTo="/customer/wishlist"');
     expect(savedActivityCard).not.toContain("detailsRevealStyle");
   });

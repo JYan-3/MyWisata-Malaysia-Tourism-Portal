@@ -15,16 +15,11 @@ const filters = [
 ];
 
 export default function NotificationsPage() {
-  const { t: tCustomer } = useTranslation("customer");
   const { t: tCommon } = useTranslation("common");
   const translatedFilters = filters.map((filter) => ({ ...filter, label: tCommon(`notifications.categories.${filter.value}`) }));
   return (
     <>
-      <CustomerPageTitle
-        eyebrow={tCustomer("accountGroups.account")}
-        title={tCommon("notifications.title")}
-        description={tCustomer("ui.notifications.description")}
-      />
+      <CustomerPageTitle title={tCommon("notifications.title")} />
       <CustomerPageShell wide className="pt-0 sm:pt-0">
         <NotificationCenter scope="customer" categories={translatedFilters} pageSize={15} />
       </CustomerPageShell>

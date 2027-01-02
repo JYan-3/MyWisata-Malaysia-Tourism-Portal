@@ -23,6 +23,6 @@ describe("saved hotels in the wishlist provider", () => {
     const wishlist = read("app/customer/wishlist/wishlist-client.tsx");
     expect(wishlist).toContain("savedOutletIds");
     expect(wishlist).toContain("groupAccommodationByProperty(");
-    expect(wishlist).toContain('"ui.wishlist.savedHotels"');
+    expect(wishlist).toContain('"ui.wishlist.hotelsTab"');
   });
 });

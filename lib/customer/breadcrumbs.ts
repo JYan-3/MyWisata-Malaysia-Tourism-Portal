@@ -5,10 +5,7 @@ import { getOutletShopHref } from "@/lib/customer/shop-navigation";
 import { outletRepeatsVendor } from "@/lib/outlet-display";
 
 export type CustomerBreadcrumbToken = { labelKey: string; href?: string };
-/** `back` is for pages people reach from several places, where one fixed parent would be wrong. */
-export type CustomerBreadcrumbModel =
-  | { mode: "automatic" | "page-owned" | "hidden"; items: readonly CustomerBreadcrumbToken[] }
-  | { mode: "back"; items: readonly []; fallbackHref: string };
+export type CustomerBreadcrumbModel = { mode: "automatic" | "page-owned" | "hidden"; items: readonly CustomerBreadcrumbToken[] };
 
 const home = { labelKey: "navigation.home", href: "/customer" };
 const topLevel: Record<string, string> = {
@@ -20,18 +17,17 @@ const topLevel: Record<string, string> = {
   calendar: "ui.breadcrumbs.calendar", map: "navigation.map", cart: "ui.cart.title",
   "for-you": "ui.breadcrumbs.forYou",
 };
-const back: Array<{ pattern: RegExp; fallbackHref: string }> = [
-  { pattern: /^\/customer\/(kyc|phone)$/, fallbackHref: "/customer/profile" },
-  { pattern: /^\/customer\/bookings\/[^/]+$/, fallbackHref: "/customer/activity?tab=itinerary" },
-];
 const hidden = { mode: "hidden", items: [] } as const;
 const owned = { mode: "page-owned", items: [] } as const;
 const nested: Array<{ pattern: RegExp; parent?: string; labelKey: string }> = [
   { pattern: /^\/customer\/orders\/access$/, parent: "orders", labelKey: "ui.breadcrumbs.orderAccess" },
+  { pattern: /^\/customer\/bookings\/[^/]+$/, parent: "orders", labelKey: "ui.breadcrumbs.orderDetails" },
   { pattern: /^\/customer\/orders\/[^/]+$/, parent: "orders", labelKey: "ui.breadcrumbs.orderDetails" },
   { pattern: /^\/customer\/support\/[^/]+$/, parent: "support", labelKey: "ui.breadcrumbs.supportDetails" },
   { pattern: /^\/customer\/recommendations\/[^/]+$/, parent: "recommendations", labelKey: "ui.breadcrumbs.recommendationDetails" },
   { pattern: /^\/customer\/affiliate\/earnings$/, parent: "affiliate", labelKey: "ui.breadcrumbs.earnings" },
+  { pattern: /^\/customer\/kyc$/, parent: "profile", labelKey: "ui.profileSections.identityVerification" },
+  { pattern: /^\/customer\/phone$/, parent: "profile", labelKey: "ui.phoneVerification.title" },
   { pattern: /^\/customer\/profile\/register-vendor$/, parent: "profile", labelKey: "accountItems.becomeVendor.label" },
   { pattern: /^\/customer\/profile\/[^/]+$/, labelKey: "ui.breadcrumbs.publicProfile" },
   { pattern: /^\/customer\/event-promotions\/[^/]+$/, labelKey: "ui.breadcrumbs.eventPromotion" },
@@ -44,8 +40,6 @@ export function getCustomerBreadcrumbModel(pathname: string): CustomerBreadcrumb
   if (/^\/customer\/(place|destination|vendor|vendors|outlets|products|activity|experience|events)\/[^/]+/.test(pathname)) return owned;
   // Withdrawals open from the customer and the vendor wallet, so the page picks its own way back.
   if (/^\/customer\/wallet\/withdrawals\/[^/]+$/.test(pathname)) return owned;
-  const backMatch = back.find(({ pattern }) => pattern.test(pathname));
-  if (backMatch) return { mode: "back", items: [], fallbackHref: backMatch.fallbackHref };
   const nestedMatch = nested.find(({ pattern }) => pattern.test(pathname));
   if (nestedMatch) return { mode: "automatic", items: [
     home,

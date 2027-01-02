@@ -13,7 +13,7 @@ describe("Booking day drawer", () => {
     expect(drawerSource).toContain('aria-modal="true"');
     expect(drawerSource).toContain('aria-labelledby="booking-day-drawer-title"');
     expect(drawerSource).toContain('aria-label={t("actions.close", { ns: "common" })}');
-    expect(drawerSource).toContain('href={`/customer/bookings/${booking.id}`}');
+    expect(drawerSource).toContain('href={`/customer/orders/${booking.orderId}`}');
     expect(drawerSource).toContain("items-center justify-center");
     expect(drawerSource).toContain("max-h-[min(780px,calc(100vh-2rem))]");
     expect(drawerSource).not.toContain("inset-y-0 right-0");
@@ -51,7 +51,8 @@ describe("Booking day drawer", () => {
     expect(drawerSource).toContain("text-foreground");
     expect(drawerSource).toContain("text-muted-foreground");
     expect(drawerSource).toContain("border-border");
-    expect(drawerSource).toContain("text-amber-800 dark:text-amber-400");
+    expect(drawerSource).toContain("<StatusTag");
+    expect(drawerSource).not.toContain("amber");
     for (const lightOnlyClass of [
       "bg-white",
       "bg-slate-50/70",

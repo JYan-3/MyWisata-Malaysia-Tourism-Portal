@@ -324,6 +324,34 @@
         "kyc": "Lengkapkan KYC",
         "profileLimited": "Profil · Afiliasi Terhad",
         "kycFull": "KYC · Afiliasi Penuh"
+      },
+      "steps": {
+        "title": "Pengesahan",
+        "done": "Selesai",
+        "continue": "Teruskan",
+        "open": "Mula",
+        "review": "Dalam semakan",
+        "resubmit": "Perlu dihantar semula",
+        "missing": "Masih diperlukan: {{items}}",
+        "fields": {
+          "full_name": "nama",
+          "avatar": "foto",
+          "bio": "bio ringkas",
+          "city": "bandar kediaman",
+          "country": "negara"
+        },
+        "phone": {
+          "title": "Telefon",
+          "unlocks": "Membolehkan anda menambah nilai dompet."
+        },
+        "profile": {
+          "title": "Profil",
+          "unlocks": "Membolehkan anda mengesyorkan penjual."
+        },
+        "kyc": {
+          "title": "Semakan identiti",
+          "unlocks": "Membolehkan anda mengeluarkan pendapatan."
+        }
       }
     },
     "phoneVerification": {
@@ -601,7 +629,10 @@
       "vouchersKeptForCart": "Disimpan untuk troli anda, tidak digunakan di sini: {{codes}}",
       "secureProtection": "Pembayaran disulitkan dan perlindungan penipuan",
       "walletSplitMinimumCard": "Baki bayaran kad mestilah sekurang-kurangnya {{amount}}.",
-      "methodMinimumAmount": "Kaedah pembayaran ini memerlukan sekurang-kurangnya {{amount}}."
+      "methodMinimumAmount": "Kaedah pembayaran ini memerlukan sekurang-kurangnya {{amount}}.",
+      "changeContact": "Tukar",
+      "changeVouchers": "Tukar dalam troli",
+      "productsOrdered": "Produk dipesan"
     },
     "booking": {
       "notFound": "Tempahan tidak ditemui",
@@ -952,13 +983,13 @@
     },
     "wishlist": {
       "shortlist": "Senarai pilihan perjalanan anda",
-      "title": "Tempat dan produk disimpan",
+      "title": "Disimpan",
       "explore": "Terokai Malaysia",
       "keepClose": "Simpan yang ini dekat",
       "savedPlaces": "Tempat disimpan",
       "ready": "Bila-bila masa anda bersedia",
       "savedExperiences": "Produk disimpan",
-      "allSaved": "Semua disimpan",
+      "allSaved": "Semua",
       "savedContent": "Kandungan disimpan",
       "placeCount": "{{count}} tempat",
       "experienceCount": "{{count}} produk",
@@ -985,7 +1016,9 @@
       "clearSearch": "Kosongkan carian",
       "placesPages": "Halaman tempat disimpan",
       "hotelsPages": "Halaman hotel disimpan",
-      "itemsPages": "Halaman produk disimpan"
+      "itemsPages": "Halaman produk disimpan",
+      "hotelsTab": "Hotel",
+      "productsTab": "Produk"
     },
     "activity": {
       "noReviewsYet": "Belum ada ulasan",
@@ -1668,7 +1701,19 @@
       "previewGuidance": "Pastikan foto menunjukkan satu dokumen, keempat-empat penjuru serta nama dan nombor yang jelas. Elakkan silau, jari menutup teks dan kolaj. Pratonton ini tidak mengesahkan identiti anda.",
       "confirmDocumentFrame": "Saya telah memastikan semua tepi dokumen dan teks kelihatan.",
       "confirmPassportFrame": "Saya telah memastikan seluruh halaman biodata dan kedua-dua baris MRZ kelihatan.",
-      "framingConfirmationRequired": "Semak foto dan sahkan semua bahagian dokumen yang diperlukan lengkap."
+      "framingConfirmationRequired": "Semak foto dan sahkan semua bahagian dokumen yang diperlukan lengkap.",
+      "steps": {
+        "label": "Langkah semakan identiti",
+        "document": "Dokumen",
+        "details": "Semak butiran",
+        "video": "Video"
+      },
+      "guide": {
+        "title": "Foto yang diterima",
+        "original": "Dokumen asal, bukan salinan atau paparan skrin",
+        "corners": "Keempat-empat penjuru berada dalam bingkai",
+        "sharp": "Teks jelas, tanpa silau atau jari yang menutupinya"
+      }
     },
     "recommendations": {
       "vendorNameMin": "Masukkan nama vendor atau perniagaan sekurang-kurangnya 3 aksara.",
@@ -1769,7 +1814,7 @@
     "profileWizard": {
       "completion": "Kelengkapan profil",
       "stillNeeded": "Masih diperlukan: {{items}}",
-      "title": "Profil anda",
+      "title": "Profil Saya",
       "description": "Urus maklumat peribadi, pengesahan dan pilihan anda.",
       "completeTitle": "Lengkapkan profil anda",
       "completeDescription": "Lengkapkan semua langkah untuk membuka penghantaran cadangan dan pautan afiliasi.",
@@ -2095,7 +2140,7 @@
         "previous": "Sebelumnya",
         "next": "Seterusnya",
         "types": {
-          "all": "Semua jenis",
+          "all": "Semua",
           "topup": "Tambah nilai",
           "spend": "Pembelian",
           "earnings": "Pendapatan",
@@ -2232,7 +2277,24 @@
         "paid": "Dibayar dengan kad atau bank",
         "returned": "Dipulangkan ke kad atau bank anda"
       },
-      "withdrawalsPaused": "Pengeluaran dihentikan sementara kedai anda digantung."
+      "withdrawalsPaused": "Pengeluaran dihentikan sementara kedai anda digantung.",
+      "availableToSpend": "Boleh dibelanjakan",
+      "topupBucket": "Tambah nilai",
+      "topupBucketRule": "Belanja semasa pembayaran",
+      "earningsBucket": "Pendapatan",
+      "earningsBucketRule": "Belanja atau keluarkan",
+      "moreToWithdraw": "Perlu {{amount}} lagi untuk pengeluaran",
+      "activity": "Aktiviti",
+      "pendingTag": "Menunggu",
+      "cardPayment": "Kad",
+      "withdrawalStatus": {
+        "review": "Dalam semakan",
+        "hold": "Ditahan",
+        "processing": "Sedang diproses",
+        "paid": "Dibayar",
+        "rejected": "Ditolak",
+        "failed": "Gagal"
+      }
     },
     "profileSecurity": {
       "title": "Keselamatan akaun",
@@ -2282,7 +2344,15 @@
       "mobilityNotSet": "Keperluan mobiliti belum ditetapkan",
       "support": "Sokongan",
       "supportDescription": "Dapatkan bantuan daripada pasukan kami melalui widget sembang.",
-      "contactSupport": "Hubungi Sokongan"
+      "contactSupport": "Hubungi Sokongan",
+      "accountDetails": "Butiran akaun",
+      "manageAccount": "Urus akaun",
+      "password": "Kata laluan",
+      "shortBio": "Bio ringkas",
+      "change": "Tukar",
+      "add": "Tambah",
+      "closeTitle": "Tutup akaun anda?",
+      "keepAccount": "Kekalkan akaun"
     },
     "orders": {
       "loadError": "Pesanan anda tidak dapat dimuatkan.",
@@ -2363,7 +2433,7 @@
       "previous": "Sebelumnya",
       "next": "Seterusnya",
       "pageOf": "Halaman {{page}} daripada {{pages}}",
-      "title": "Pesanan anda",
+      "title": "Pesanan Saya",
       "description": "Jejaki pembelian, tempahan, status bayaran dan resit.",
       "backToOrders": "Kembali ke pesanan",
       "orderId": "Nombor pesanan: {{id}}",
@@ -2404,7 +2474,36 @@
       "askSupport": "Tanya tentang pesanan ini",
       "details": "Butiran pesanan",
       "holdExpired": "Tempoh pegangan tamat · Item dilepaskan",
-      "holdRemaining": "Disimpan selama {{time}}"
+      "holdRemaining": "Disimpan selama {{time}}",
+      "allOrders": "Semua pesanan",
+      "upNext": "Seterusnya",
+      "showQr": "Tunjuk QR",
+      "view": "Paparan",
+      "listView": "Senarai",
+      "calendarView": "Kalendar",
+      "viewShop": "Lihat kedai",
+      "orderTotal": "Jumlah pesanan",
+      "payNow": "Bayar sekarang",
+      "cancelOrder": "Batalkan pesanan",
+      "openOrder": "Buka pesanan {{reference}}",
+      "shopStatus": {
+        "to_pay": "Belum bayar",
+        "paid": "Dibayar",
+        "to_collect": "Untuk diambil",
+        "upcoming": "Akan datang",
+        "completed": "Selesai",
+        "date_passed": "Tarikh telah berlalu",
+        "cancelled": "Dibatalkan",
+        "refunded": "Dikembalikan"
+      },
+      "moreItemsInShop_one": "{{count}} item lagi",
+      "moreItemsInShop_other": "{{count}} item lagi",
+      "moreShops_one": "{{count}} kedai lagi dalam pesanan ini",
+      "moreShops_other": "{{count}} kedai lagi dalam pesanan ini",
+      "progress": "Kemajuan pesanan",
+      "placed": "Pesanan dibuat",
+      "shopsFinished": "{{done}} daripada {{total}} kedai selesai",
+      "copied": "Disalin"
     },
     "outletMenu": {
       "moreFromOutlet": "Lagi daripada cawangan ini",
@@ -4012,7 +4111,9 @@
       "addCaption": "Tambah kapsyen…",
       "filters": {
         "all": "Semua",
-        "unread": "Belum dibaca"
+        "unread": "Belum dibaca",
+        "support": "Sokongan",
+        "shops": "Kedai"
       },
       "loadFailed": "Tidak dapat memuatkan mesej",
       "noConversations": "Belum ada perbualan",

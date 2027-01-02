@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getServerTranslation } from '@/lib/i18n/server';
 import { LegalArticle } from '@/components/legal/legal-article';
-import { LEGAL_LAST_UPDATED } from '@/components/legal/legal-nav';
+import { LEGAL_LAST_UPDATED, legalNavItems } from '@/components/legal/legal-nav';
 import { BRAND_NAME } from '@/lib/i18n/invariant-tokens';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +17,8 @@ export default async function TermsPage() {
   const { t } = await getServerTranslation('customer');
   return (
     <LegalArticle
+      nav={legalNavItems(t)}
+      current="/legal/terms"
       title={t('legal.terms.title')}
       intro={t('legal.terms.intro')}
       updated={t('legal.updated', { date: LEGAL_LAST_UPDATED })}

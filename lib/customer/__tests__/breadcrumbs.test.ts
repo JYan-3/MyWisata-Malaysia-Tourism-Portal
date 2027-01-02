@@ -11,12 +11,8 @@ describe("customer breadcrumb routes", () => {
     expect(getCustomerBreadcrumbModel("/customer/trip/t1").mode).toBe("hidden");
     expect(getCustomerBreadcrumbModel("/customer/unknown").mode).toBe("hidden");
   });
-  it.each([
-    ["/customer/kyc", "/customer/profile"],
-    ["/customer/phone", "/customer/profile"],
-    ["/customer/bookings/b1", "/customer/activity?tab=itinerary"],
-  ])("gives %s a back link with a safe fallback", (path, fallbackHref) => {
-    expect(getCustomerBreadcrumbModel(path)).toEqual({ mode: "back", items: [], fallbackHref });
+  it.each(["/customer/kyc", "/customer/phone"])("puts %s under the profile", (path) => {
+    expect(getCustomerBreadcrumbModel(path)).toMatchObject({ mode: "automatic", items: [{ href: "/customer" }, { href: "/customer/profile" }, {}] });
   });
   it("shows the cart a trail and leaves checkout to its progress", () => {
     expect(getCustomerBreadcrumbModel("/customer/cart").items.map((item) => item.labelKey)).toEqual(["navigation.home", "ui.cart.title"]);

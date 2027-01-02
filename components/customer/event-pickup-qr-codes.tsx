@@ -6,6 +6,7 @@ import { RefreshIcon } from "@solar-icons/react/linear/refresh";
 import { Shop2Icon } from "@solar-icons/react/linear/shop-2";
 import QRCode from "qrcode";
 import { useTranslation } from "react-i18next";
+import { StatusTag } from "@/components/customer/status-tag";
 import { CustomerQrPassCard } from "@/components/customer/customer-qr-pass-card";
 import { CustomerQrPassSection } from "@/components/customer/customer-qr-pass-section";
 import { PickupCodeCopy } from "@/components/customer/pickup-code-copy";
@@ -121,15 +122,7 @@ export function EventPickupQrCodes({
                 <CalendarIcon size={13} aria-hidden="true" className="shrink-0" />
                 <span>{date}</span>
               </span>
-              <span
-                role="status"
-                className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${collected
-                  ? "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
-                  : "bg-amber-500/12 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"}`}
-              >
-                <span className={`size-1.5 shrink-0 rounded-full ${collected ? "bg-emerald-500 dark:bg-emerald-400" : "bg-amber-500 dark:bg-amber-400"}`} aria-hidden="true" />
-                <span>{t(`ui.eventPickup.status.${pass.status}`)}</span>
-              </span>
+              <span role="status"><StatusTag status={pass.status} group={collected ? "done" : "ready"} label={t(`ui.eventPickup.status.${pass.status}`)} /></span>
             </div>
             <ul className="mt-2 space-y-0.5 text-sm text-foreground">
               {pass.items.map((item, index) => (

@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { ArrowRightLeft, Bookmark, Compass, FileText, Gift, Home, Inbox, Map, ReceiptText, ShieldCheck, SlidersHorizontal, Star, Store, Tag, WalletCards } from "lucide-react";
+import { ArrowRightLeft, Bookmark, Compass, FileText, Gift, Home, Map, ReceiptText, ShieldCheck, SlidersHorizontal, Star, Store, Tag, WalletCards } from "lucide-react";
 import type { Role } from "@/backend/core/types";
 import { canAccessVendorPortal, getVendorPortalDestination } from "@/lib/auth/role-helpers";
 
@@ -32,7 +32,6 @@ export const ACCOUNT_MENU_GROUPS: CustomerAccountGroup[] = [
     labelKey: "accountGroups.myTravel",
     items: [
       { href: "/customer/saved", label: "Saved", labelKey: "accountItems.saved", description: "Saved places and destinations", icon: Bookmark },
-      { href: "/customer/activity?tab=itinerary", label: "My Activity", labelKey: "accountItems.activity", description: "Itineraries and activities", icon: Compass },
     ],
   },
   {
@@ -50,7 +49,6 @@ export const ACCOUNT_MENU_GROUPS: CustomerAccountGroup[] = [
     items: [
       { href: "/customer/profile", label: "Profile & Verification", labelKey: "accountItems.profile", description: "Choose and manage independent verification", icon: ShieldCheck },
       { href: "/customer/preferences", label: "Preferences", labelKey: "accountItems.preferences", description: "Tune your recommendation feed", icon: SlidersHorizontal },
-      { href: "/customer/support", label: "Support & Help", labelKey: "accountItems.support", description: "Get help with your trip", icon: Inbox },
       { href: "/legal/privacy", label: "Privacy & Terms", labelKey: "accountItems.privacyTerms", description: "Privacy policy, terms and your data", icon: FileText },
     ],
   },

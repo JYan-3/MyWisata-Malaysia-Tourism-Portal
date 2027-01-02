@@ -3,14 +3,16 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
-import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 
-/** Close-account "danger zone", shared by the profile page before and after the profile is complete. */
+/** The quiet last row of the profile page. What closing means is explained, and typed to confirm, in the dialog. */
 export function CloseAccountSection() {
   const { t: tCustomer } = useTranslation("customer");
   const { t: tCommon } = useTranslation("common");
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,14 +28,20 @@ export function CloseAccountSection() {
   }
 
   return (
-    <section className="rounded-2xl border border-destructive/25 bg-destructive/[0.03] p-4 sm:p-6">
-      <div className="flex items-center gap-2"><Trash2 size={17} className="text-destructive" /><h2 className="font-bold text-foreground">{tCustomer("ui.profileSections.dangerZone")}</h2></div>
-      <p className="mt-2 text-sm text-muted-foreground">{tCustomer("ui.profileSections.closeWarning")}</p>
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-        <input value={confirmation} onChange={(event) => setConfirmation(event.target.value)} placeholder={tCustomer("ui.profileSections.deletePlaceholder")} aria-label={tCustomer("ui.profileSections.deletePlaceholder")} className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm" />
-        <Button variant="destructive" onClick={closeAccount} disabled={busy || confirmation !== "DELETE"}>{tCustomer("ui.profileSections.closeAccount")}</Button>
-      </div>
-      {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
-    </section>
+    <Dialog open={open} onOpenChange={(next) => { if (busy) return; setOpen(next); setConfirmation(""); setError(null); }}>
+      <DialogTrigger asChild><Button type="button" variant="ghost" className="h-11 text-muted-foreground">{tCustomer("ui.profileSections.closeAccount")}</Button></DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{tCustomer("ui.profileSections.closeTitle")}</DialogTitle>
+          <DialogDescription className="text-left leading-6">{tCustomer("ui.profileSections.closeWarning")}</DialogDescription>
+        </DialogHeader>
+        <Input value={confirmation} onChange={(event) => setConfirmation(event.target.value)} placeholder={tCustomer("ui.profileSections.deletePlaceholder")} aria-label={tCustomer("ui.profileSections.deletePlaceholder")} autoComplete="off" className="h-11" />
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <DialogFooter>
+          <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={() => setOpen(false)}>{tCustomer("ui.profileSections.keepAccount")}</Button>
+          <Button type="button" variant="destructive" className="h-11" onClick={() => void closeAccount()} disabled={busy || confirmation !== "DELETE"}>{tCustomer("ui.profileSections.closeAccount")}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

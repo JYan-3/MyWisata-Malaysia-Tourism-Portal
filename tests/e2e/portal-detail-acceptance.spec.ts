@@ -54,19 +54,16 @@ test('show valid financial detail shapes without writing financial records', asy
     const account = await fixture.createAccount();
     await fixture.authenticateCustomer(context, account, baseURL!);
     const page = await context.newPage();
-    const orderId = randomUUID(), bookingId = randomUUID(), sessionId = randomUUID(), productId = randomUUID(), outletId = randomUUID();
+    const orderId = randomUUID(), sessionId = randomUUID(), productId = randomUUID(), outletId = randomUUID();
     const title = 'Portal QA booking detail';
     const order: Order = { id: orderId, displayId: 'ORD-QA-DETAIL', userId: account.id, items: [{ activityId: productId, activityName: title, variantLabel: 'Test admission', qty: 1, unitPrice: 0, outletId, slotStartsAt: '2026-11-01T02:00:00Z' }], subtotal: 0, discount: 0, total: 0, status: 'CANCELLED', createdAt: '2026-10-26T00:00:00Z', paymentMethod: 'free_reservation' };
-    const booking = { id: bookingId, status: 'cancelled', order_items: { order_id: orderId, product_id: productId, product_name: title, outlet_id: outletId, slot_starts_at: '2026-11-01T02:00:00Z', nights: 1, quantity: 1, products: { categories: { slug: 'activity' } } }, ticket_passes: [] };
     let financialMutations = 0;
     await page.route('**/api/payments/simulator/sessions/*/action', route => { financialMutations += 1; return route.abort(); });
     await page.route('**/api/orders/*/refund', route => { financialMutations += 1; return route.abort(); });
     await page.route(`**/api/customer/orders/${orderId}`, route => route.fulfill({ json: { data: { order, bookings: [] }, error: null } }));
     await page.route(`**/api/payments/simulator/sessions/${sessionId}`, route => route.fulfill({ json: { data: { sessionId, orderId, provider: 'bank_transfer_simulator', providerPaymentId: 'QA-NO-FUNDS', amountSen: 0, currency: 'MYR', status: 'cancelled', expiresAt: '2026-11-01T00:00:00Z', simulated: true }, error: null } }));
-    await page.route('**/rest/v1/bookings?**', route => route.fulfill({ json: new URL(route.request().url()).searchParams.has('id') ? booking : [booking] }));
     for (const spec of [
       { routeTemplate: '/customer/orders/[id]', path: `/customer/orders/${orderId}`, role: 'customer', content: title, apiPath: `/api/customer/orders/${orderId}` },
-      { routeTemplate: '/customer/bookings/[id]', path: `/customer/bookings/${bookingId}`, role: 'customer', content: title },
       { routeTemplate: '/customer/checkout/simulator/[sessionId]', path: `/customer/checkout/simulator/${sessionId}`, role: 'customer', apiPath: `/api/payments/simulator/sessions/${sessionId}` },
     ]) { const result = await gallery.capture(page, { ...spec, environment: 'mock' }); expect.soft(result.passed, result.reason ?? spec.path).toBe(true); }
     expect(financialMutations).toBe(0);

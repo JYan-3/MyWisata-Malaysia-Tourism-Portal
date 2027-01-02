@@ -70,8 +70,8 @@ export function HoldCountdown({ expiresAt, serverNow = null, onExpired, classNam
         expired
           ? "border-destructive/30 bg-destructive/10 text-destructive"
           : urgent
-          ? "border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
-          : "border-amber-300/80 bg-amber-100/70 text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+          ? "border-destructive text-destructive"
+          : "border-primary/40 bg-background text-primary"
       } ${className}`}
     >
       <Clock3 size={13} aria-hidden="true" className="shrink-0" />

@@ -336,4 +336,59 @@ describe('Customer KYC OCR adoption and retry recovery', () => {
     expect(mocks.cropToTwoDocumentSides).toHaveBeenNthCalledWith(2, secondCombined);
     clickCombined.mockRestore();
   });
+
+  it('opens one step at a time, goes back freely and never sends from an earlier step', async () => {
+    mocks.fetch.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === '/api/kyc/submission') return Response.json({ data: { submission: null, livenessRequiredForNewSubmission: false }, error: null });
+      if (url === '/api/kyc/draft' && (!init?.method || init.method === 'GET')) {
+        return Response.json({ data: { draft: null, capabilities: { documentCapture: false, qualityMode: 'off', cleanOcr: true, chinesePassportOcr: true } }, error: null });
+      }
+      if (url === '/api/kyc/draft') return Response.json({ data: { draft: { id: '22222222-2222-4222-8222-222222222222', version: 1 }, preview: { status: 'extracted', holderName: 'ALI BIN ABU', documentNumber: '900101145678', expiryDate: null } }, error: null });
+      return Response.json({ data: null, error: null }, { status: 404 });
+    });
+    await act(async () => { root.render(<KycPage />); });
+    await flush();
+
+    const current = () => findOne(container, (el) => el.getAttribute('aria-current') === 'step').textContent;
+    const next = () => findOne(container, (el) => el.tagName === 'BUTTON' && el.textContent === 'ui.kyc.continue') as TestElement & { disabled: boolean };
+    const click = async (el: TestElement) => { await act(async () => { el.dispatchEvent(new TestEvent('click', { bubbles: true })); }); await flush(); };
+    const drafts = () => mocks.fetch.mock.calls.filter(([u, opt]) => u === '/api/kyc/draft' && (opt as RequestInit | undefined)?.method === 'POST').length;
+    expect(current()).toContain('ui.kyc.steps.document');
+    expect(next().disabled).toBe(true);
+
+    await act(async () => {
+      selectFile(findOne(container, (el) => el.id === 'kyc-front-file'), new File(['front'], 'front.jpg', { type: 'image/jpeg' }));
+      selectFile(findOne(container, (el) => el.id === 'kyc-back-file'), new File(['back'], 'back.jpg', { type: 'image/jpeg' }));
+    });
+    await flush();
+    const boxes = findElements(container, (el) => el.tagName === 'INPUT' && el.type === 'checkbox');
+    expect((boxes.at(-1) as TestElement & { checked: boolean }).checked).toBe(false);
+    await act(async () => { setCheckbox(boxes[0], true); setCheckbox(boxes.at(-1)!, true); });
+    await flush();
+    expect(next().disabled).toBe(true);
+    await act(async () => { setCheckbox(boxes[1], true); });
+    await flush();
+    await click(next());
+    expect(current()).toContain('ui.kyc.steps.details');
+    expect(drafts()).toBe(1);
+
+    // Enter in the details step must not send anything.
+    await act(async () => { findOne(container, (el) => el.tagName === 'FORM').dispatchEvent(new TestEvent('submit', { bubbles: true })); });
+    await flush();
+    expect(current()).toContain('ui.kyc.steps.details');
+    await act(async () => {
+      setControlValue(findOne(container, (el) => el.id === 'kyc-holder-name'), 'ALI BIN ABU', 'input');
+      setControlValue(findOne(container, (el) => el.id === 'kyc-ic-number'), '900101145678', 'input');
+    });
+    await flush();
+    await click(next());
+    expect(current()).toContain('ui.kyc.steps.video');
+    expect(mocks.fetch.mock.calls.some(([u]) => u === '/api/kyc/upload')).toBe(false);
+
+    // Going back and forward again keeps the answers and does not read the same photos twice.
+    await click(findOne(container, (el) => el.tagName === 'BUTTON' && Boolean(el.textContent?.includes('ui.kyc.steps.document'))));
+    await click(next());
+    expect((findOne(container, (el) => el.id === 'kyc-holder-name') as TestElement & { value: string }).value).toBe('ALI BIN ABU');
+    expect(drafts()).toBe(1);
+  });
 });

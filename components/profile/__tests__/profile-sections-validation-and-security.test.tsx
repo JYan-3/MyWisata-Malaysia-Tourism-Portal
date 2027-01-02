@@ -80,9 +80,8 @@ vi.mock("@/components/profile/personal-travel-details", () => ({
   PersonalTravelDetailsPanel: () => <div data-testid="personal-travel-details" />,
 }));
 
-vi.mock("@/components/profile/saved-travellers", () => ({
-  SavedTravellers: () => <div data-testid="saved-travellers" />,
-}));
+vi.mock("@/components/profile/close-account-section", () => ({ CloseAccountSection: () => <div>close-account</div> }));
+vi.mock("@/components/profile/date-of-birth-row", () => ({ DateOfBirthRow: () => <div>date-of-birth</div> }));
 
 vi.mock("@/components/profile/profile-location-fields", () => ({
   ProfileLocationFields: ({ value }: { value: { city: string } }) => (
@@ -100,9 +99,14 @@ function setInputValue(input: TestElement, value: string) {
   input.dispatchEvent(new TestEvent("input", { bubbles: true }));
 }
 
+let continuation: string | null = null;
+let overrides: Record<string, unknown> = {};
+
 function makeSummaryPayload() {
   return {
     data: {
+      profileComplete: true,
+      profileRichness: { percentage: 100, missing: [], complete: true },
       id: "user-1",
       userId: "user-1",
       email: "user@example.com",
@@ -126,6 +130,7 @@ function makeSummaryPayload() {
         completedSteps: ["identity", "avatar", "bio"],
         missingFields: [],
       },
+      ...overrides,
     },
   };
 }
@@ -157,11 +162,20 @@ describe("ProfileSections validation & security", () => {
     container = document.createElement("div");
     const { createRoot } = await import("react-dom/client");
     root = createRoot(container as unknown as Element);
-
-    await act(async () => {
-      root.render(<ProfileSections showHeader={false} />);
-    });
+    continuation = null;
+    overrides = {};
+    await render();
   });
+
+  async function render() {
+    await act(async () => {
+      root.render(<ProfileSections key={JSON.stringify([continuation, overrides])} continuation={continuation} />);
+    });
+  }
+  async function press(text: string) {
+    const button = findOne(container, (el) => el.tagName === "BUTTON" && el.textContent.trim() === text);
+    await act(async () => { button.dispatchEvent(new TestEvent("click", { bubbles: true })); });
+  }
 
   afterEach(async () => {
     await act(async () => {
@@ -171,15 +185,40 @@ describe("ProfileSections validation & security", () => {
     vi.restoreAllMocks();
   });
 
-  it("reports fullNameValidation instead of bioValidation when personal identity fails", async () => {
-    const editButton = findOne(
-      container,
-      (el) => el.tagName === "BUTTON" && el.textContent.includes("customer:ui.travelDetails.edit"),
-    );
+  it("keeps one order for everyone: checks, account, date of birth, about you, then closing the account", async () => {
+    for (const next of [{}, { profileComplete: false, fullName: null, city: null, bio: null, profileRichness: { percentage: 0, missing: ["full_name", "avatar", "bio", "city", "country"], complete: false } }]) {
+      overrides = next;
+      await render();
+      const order = ["steps.title", "accountDetails", "ui.profileSections.email", "ui.profileSections.phone", "ui.profileSections.password", "date-of-birth", "ui.profileWizard.bio", "manageAccount", "close-account"]
+        .map((text) => container.textContent.indexOf(text));
+      expect(order.every((position, index) => position >= 0 && (index === 0 || position > order[index - 1]))).toBe(true);
+    }
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url)).some((url) => url.includes("travellers"))).toBe(false);
+  });
 
-    await act(async () => {
-      editButton.dispatchEvent(new TestEvent("click", { bubbles: true }));
-    });
+  it("offers the way back to a gated page only once the profile is complete", async () => {
+    continuation = "/customer/recommendations";
+    await render();
+    expect(findOne(container, (el) => el.attributes.get("href") === "/customer/recommendations")).toBeTruthy();
+    overrides = { profileComplete: false };
+    await render();
+    expect(() => findOne(container, (el) => el.attributes.get("href") === "/customer/recommendations")).toThrow();
+  });
+
+  it("saves a first name together with the city, without asking for a biography", async () => {
+    overrides = { fullName: null, cityId: null, bio: null, profileComplete: false, verification: { complete: false, completedSteps: [] } };
+    await render();
+    await press("customer:ui.profileSections.add customer:ui.profileWizard.fullName");
+    const name = findOne(container, (el) => el.tagName === "INPUT" && el.attributes.get("placeholder") === "customer:ui.profileWizard.fullNamePlaceholder");
+    await act(async () => { setInputValue(name, "Aina Rahman"); });
+    await press("customer:ui.profileWizard.saveDetails");
+    const writes = vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "PATCH");
+    expect(writes.map(([url]) => url)).toEqual(["/api/profile/identity"]);
+    expect(JSON.parse(String(writes[0][1]?.body))).toMatchObject({ fullName: "Aina Rahman", city: "Kuala Lumpur", country: "Malaysia" });
+  });
+
+  it("reports fullNameValidation instead of bioValidation when personal identity fails", async () => {
+    await press("customer:ui.profileSections.change customer:ui.profileWizard.fullName");
 
     const fullNameInput = findOne(
       container,

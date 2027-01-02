@@ -414,6 +414,8 @@ export interface OrderItem {
   unitPrice: number; // snapshot
   qty: number;
   outletId: string;
+  /** pending, ready, fulfilled or cancelled; absent when the read does not include it. */
+  fulfilStatus?: string;
 }
 
 export type StayArrivalWindow = "unknown" | "15:00-18:00" | "18:00-21:00" | "after-21:00";
@@ -727,6 +729,8 @@ export interface WalletTransaction {
   /** The number shops and customers see, such as ORD-1061. */
   orderReference?: string | null;
   withdrawalId: string | null;
+  /** Where the withdrawal stands now; only on rows that belong to one. */
+  withdrawalStatus?: string | null;
   type: string;
   amount: number;
   bucket: string;

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './helpers/demo';
 
-test('customer verification wizard exposes five stable steps and progress', async ({ page }) => {
+test('customer profile shows the three verification steps in order', async ({ page }) => {
   await signIn(page, 'customer@demo.local');
 
   const profileResponsePromise = page.waitForResponse(
@@ -12,8 +12,7 @@ test('customer verification wizard exposes five stable steps and progress', asyn
   const profileResponse = await profileResponsePromise;
   expect(profileResponse.status()).toBe(200);
   expect(await profileResponse.json()).toHaveProperty('data');
-  await expect(page.getByText(/Step \d+ of \d+/)).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText(/Current:/)).toBeVisible();
-  await expect(page.getByText(/Next:|Current: Complete/)).toBeVisible();
-  await expect(page.getByText(/% complete/)).toBeVisible();
+  const steps = page.getByRole('list', { name: 'Your verification status' }).getByRole('listitem');
+  await expect(steps).toHaveCount(3, { timeout: 20_000 });
+  for (const [index, title] of ['Phone', 'Profile', 'Identity check'].entries()) await expect(steps.nth(index)).toContainText(title);
 });

@@ -64,12 +64,12 @@ describe("independent verification page presentation", () => {
 
   for (const [name, Page] of [["Phone", PhoneVerificationPage], ["KYC", KycPage]] as const) {
     for (const verified of [false, true]) {
-      it(`${name} offers a profile return link without next when verified=${verified}`, () => {
+      it(`${name} offers a way back to the profile without next when verified=${verified}`, () => {
         setAccount({ ...unverified, phoneVerified: verified, kycStatus: verified ? "approved" : "unverified" });
-        // The back link sits in the layout's row above the title.
+        // The trail sits in the layout's row above the title.
         mocks.pathname = name === "Phone" ? "/customer/phone" : "/customer/kyc";
         const markup = renderToStaticMarkup(<CustomerBreadcrumbs />) + renderPage(Page);
-        expect(markup).toMatch(/<a\b[^>]*href="\/customer\/profile"[^>]*>[\s\S]*?actions\.back[\s\S]*?<\/a>/);
+        expect(markup).toMatch(/<a\b[^>]*href="\/customer\/profile"/);
       });
     }
 
