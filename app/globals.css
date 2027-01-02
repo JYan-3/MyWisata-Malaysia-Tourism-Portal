@@ -3650,6 +3650,65 @@ body:has([data-vp-material="solid"]) [data-vp-filter-sheet] .vp-filter-footer {
   }
 }
 
+/* Customer statuses (components/customer/status-tag.tsx): open states look like a luggage tag, cut on the left with a hole. */
+[data-status-tag] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+[data-status-tag="you"],
+[data-status-tag="wait"],
+[data-status-tag="ready"] {
+  --tag-hole: var(--primary);
+  position: relative;
+  isolation: isolate;
+  min-height: 26px;
+  padding: 4px 11px 4px 22px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+[data-status-tag="you"] {
+  --tag-fill: var(--primary);
+  --tag-hole: var(--background);
+  color: var(--primary-foreground);
+}
+
+[data-status-tag="wait"] {
+  --tag-fill: var(--background);
+}
+
+[data-status-tag="ready"] {
+  --tag-fill: color-mix(in srgb, #7c8bff 30%, var(--background));
+}
+
+[data-status-tag="you"]::before,
+[data-status-tag="wait"]::before,
+[data-status-tag="ready"]::before,
+[data-status-tag="you"]::after,
+[data-status-tag="wait"]::after,
+[data-status-tag="ready"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--primary);
+  clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 calc(100% - 8px), 0 8px);
+}
+
+[data-status-tag="you"]::after,
+[data-status-tag="wait"]::after,
+[data-status-tag="ready"]::after {
+  inset: 1.5px;
+  z-index: -1;
+  background: radial-gradient(circle at 10px 50%, var(--tag-hole) 2px, transparent 2.5px), var(--tag-fill);
+}
+
 /* The cart's bottom bar is fixed below 1376px and has two rows, 44px and 80px. The chat button sits 12px above it, and the page gets enough room to scroll the footer clear of it. */
 @media (max-width: 1375px) {
   body:has([data-cart-bar]) [data-chat-widget] {

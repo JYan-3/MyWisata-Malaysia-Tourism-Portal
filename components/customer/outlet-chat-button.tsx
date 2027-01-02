@@ -12,9 +12,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { CUSTOMER_CAPABILITY } from "@/lib/auth/customer-capabilities";
 
 /** Starts a chat with an outlet. A chat belongs to one outlet, so several outlets open a chooser first. */
-export function OutletChatButton({ outlets, variant = "outline", label }: {
+export function OutletChatButton({ outlets, variant = "outline", size = "lg", label }: {
   outlets: Array<{ id: string; name: string; city?: string | null }>;
   variant?: "onDark" | "outline";
+  size?: "sm" | "lg";
   label?: string;
 }) {
   const { t } = useTranslation("customer");
@@ -55,7 +56,7 @@ export function OutletChatButton({ outlets, variant = "outline", label }: {
   if (!outlets.length) return null;
   return (
     <>
-      <Button ref={buttonRef} type="button" variant={variant} size="lg" onClick={handleChat} disabled={isPending}>
+      <Button ref={buttonRef} type="button" variant={variant} size={size} onClick={handleChat} disabled={isPending}>
         <MessageCircle aria-hidden="true" /> {label ?? t("ui.shop.chat")}
       </Button>
       {outlets.length > 1 && (

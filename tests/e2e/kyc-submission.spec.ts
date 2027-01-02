@@ -25,17 +25,19 @@ test.describe('KYC submission', () => {
 
     await signInAsCustomer(page);
     await page.goto('/customer/kyc');
-    await page.getByLabel('Name on document').fill('A Person');
-
-    const submit = page.getByRole('button', { name: 'Submit for review' });
-    await expect(submit).toBeDisabled();
-    await page.getByLabel(/IC \/ Passport Number/i).fill('900101145678');
+    const next = page.getByRole('button', { name: 'Continue', exact: true });
+    await expect(next).toBeDisabled();
     await page.getByLabel(/front of document/i).setInputFiles({ name: 'front.png', mimeType: 'image/png', buffer: VALID_PNG });
-    await expect(submit).toBeDisabled();
+    await expect(next).toBeDisabled();
     await page.getByLabel(/back of document/i).setInputFiles({ name: 'back.png', mimeType: 'image/png', buffer: VALID_PNG });
     await page.getByRole('checkbox').nth(0).check();
     await page.getByRole('checkbox').nth(1).check();
     await page.getByRole('checkbox').nth(2).check();
+    await next.click();
+    await page.getByLabel('Name on document').fill('A Person');
+    await page.getByLabel(/IC \/ Passport Number/i).fill('900101145678');
+    await next.click();
+    const submit = page.getByRole('button', { name: 'Submit for review' });
     await expect(submit).toBeEnabled();
 
     await submit.click();
@@ -67,17 +69,17 @@ test.describe('KYC submission', () => {
 
     await signInAsCustomer(page);
     await page.goto('/customer/kyc');
-    await page.getByLabel('Name on document').fill('ENTERED NAME');
-    await page.getByLabel('IC / Passport number').fill('910202105432');
     await page.getByLabel(/front of document/i).setInputFiles({ name: 'front.png', mimeType: 'image/png', buffer: VALID_PNG });
     await page.getByLabel(/back of document/i).setInputFiles({ name: 'back.png', mimeType: 'image/png', buffer: VALID_PNG });
     await page.getByRole('checkbox').nth(0).check();
     await page.getByRole('checkbox').nth(1).check();
     await page.getByRole('checkbox').nth(2).check();
-    await page.getByRole('button', { name: 'Read document' }).click();
-
+    const next = page.getByRole('button', { name: 'Continue', exact: true });
     const nameField = page.getByLabel('Name on document');
     const numberField = page.getByLabel('IC / Passport number');
+    await next.click();
+    await nameField.fill('ENTERED NAME');
+    await numberField.fill('910202105432');
     await expect(nameField).toHaveValue('ENTERED NAME');
     await expect(numberField).toHaveValue('910202105432');
     await expect(page.getByText('Photo reads: OCR NAME')).toBeVisible();
@@ -89,6 +91,7 @@ test.describe('KYC submission', () => {
     await page.getByRole('button', { name: 'Use this number' }).click();
     await expect(numberField).toHaveValue('900101145678');
     expect(draftPostCount).toBe(1);
+    await next.click();
     await page.getByRole('button', { name: 'Submit for review' }).click();
     await expect.poll(() => uploadBody).toContain('OCR NAME');
     expect(uploadBody).toContain('900101145678');
@@ -117,18 +120,20 @@ test.describe('KYC submission', () => {
     await page.goto('/customer/kyc');
     const nameField = page.getByLabel('Name on document');
     const numberField = page.getByLabel('IC / Passport number');
-    await nameField.fill('CORRECT NAME');
-    await numberField.fill('900101145678');
     await page.getByLabel(/front of document/i).setInputFiles({ name: 'front.png', mimeType: 'image/png', buffer: VALID_PNG });
     await page.getByLabel(/back of document/i).setInputFiles({ name: 'back.png', mimeType: 'image/png', buffer: VALID_PNG });
     await page.getByRole('checkbox').nth(0).check();
     await page.getByRole('checkbox').nth(1).check();
     await page.getByRole('checkbox').nth(2).check();
-    await page.getByRole('button', { name: 'Read document' }).click();
+    const next = page.getByRole('button', { name: 'Continue', exact: true });
+    await next.click();
+    await nameField.fill('CORRECT NAME');
+    await numberField.fill('900101145678');
 
     await expect(nameField).toHaveValue('CORRECT NAME');
     await expect(numberField).toHaveValue('900101145678');
     await expect(page.getByText('Photo reads: OCR WRONG')).toBeVisible();
+    await next.click();
     await page.getByRole('button', { name: 'Submit for review' }).click();
     await expect.poll(() => uploadBody).toContain('CORRECT NAME');
     expect(uploadBody).toContain('900101145678');

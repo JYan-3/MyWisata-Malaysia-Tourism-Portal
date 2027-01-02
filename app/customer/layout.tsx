@@ -86,9 +86,7 @@ function CustomerLayoutInner({ children }: { children: React.ReactNode }) {
   const partnerPanelRef = useRef<HTMLDivElement>(null);
   const [partnerMenuOpen, setPartnerMenuOpen] = useState(false);
   const partnerMenuPosition = useViewportClampedPopoverPosition(partnerMenuOpen, partnerTriggerRef, partnerPanelRef);
-  // CLAUDE-FIXES-2.md item 1: a dot on the Support account item when there's an
-  // unread admin reply anywhere in my tickets. Polled — no realtime chat
-  // infra exists elsewhere in this repo to piggyback on.
+  // Support tickets with an unread answer, shown on the chat button because tickets live in the chat.
   const [unreadTickets, setUnreadTickets] = useState(0);
 
   // Depends on the id: the profile object is replaced on every tab focus.
@@ -352,9 +350,6 @@ function CustomerLayoutInner({ children }: { children: React.ReactNode }) {
                         : (loading ? "" : "G")}
                     </AvatarFallback>
                   </Avatar>
-                  {unreadTickets > 0 && (
-                    <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-background bg-destructive" />
-                  )}
                 </span>
               </button>
 
@@ -438,7 +433,6 @@ function CustomerLayoutInner({ children }: { children: React.ReactNode }) {
                                 <span className="flex items-center justify-between gap-2 text-sm font-semibold text-foreground">
                                   <span className="flex items-center gap-2 truncate">
                                     {tCustomer(`${item.labelKey}.label`)}
-                                    {item.href === "/customer/support" && unreadTickets > 0 && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />}
                                   </span>
                                   {item.href === "/customer/saved" && savedCount > 0 && (
                                     <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[0.625rem] font-bold text-primary">
@@ -479,7 +473,7 @@ function CustomerLayoutInner({ children }: { children: React.ReactNode }) {
       <main className={isActivityDetailPage ? "flex-none" : "flex-1 min-h-0"}><ViewTransition key={pathname} enter={PAGE_TRANSITION} exit={PAGE_TRANSITION} default="none"><CustomerBreadcrumbs />{children}</ViewTransition></main>
       {/* Preserve footer space only where the mobile chat launcher is visible. */}
       <CustomerSiteFooter variant={customerFooterVariant(pathname)} className={hideMobileChatLauncher ? "pb-0" : "pb-16 sm:pb-0"} />
-      <ChatbotWidget hideLauncherOnMobile={hideMobileChatLauncher} />
+      <ChatbotWidget hideLauncherOnMobile={hideMobileChatLauncher} unreadTickets={unreadTickets} />
       {!MY_PASS_QR_UNDER_MAINTENANCE && currentUser && myPassOpen && (
         <MyPassDialog
           key={`my-pass-dialog-${currentUser.id}`}

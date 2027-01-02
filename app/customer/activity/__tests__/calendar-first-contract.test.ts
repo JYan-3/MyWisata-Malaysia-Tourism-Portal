@@ -3,39 +3,23 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const read = (file: string) => readFileSync(resolve(process.cwd(), file), "utf8");
-const activitySource = read("app/customer/activity/page.tsx");
-const calendarSource = read("app/customer/calendar/page.tsx");
+const calendarSource = read("components/customer/bookings-calendar.tsx");
 
-describe("calendar-first My Activity flow", () => {
-  it("uses Calendar as the primary activity view", () => {
-    expect(activitySource).toContain("parseActivityTab");
-    expect(activitySource).toContain("<CustomerCalendarPage");
-    expect(activitySource).not.toContain("Upcoming itinerary");
-  });
-
-  it("does not put a separate activity switcher above the calendar", () => {
-    expect(activitySource).not.toContain('aria-label="My activity views"');
-  });
-
+describe("calendar view of My Orders", () => {
   it("keeps the full calendar shell ahead of optional controls", () => {
     expect(calendarSource).toContain("const [filtersOpen, setFiltersOpen] = useState(false)");
     expect(calendarSource).toContain('aria-expanded={filtersOpen}');
     expect(calendarSource).toContain('id="calendar-filters"');
     expect(calendarSource).toContain('aria-label={tCustomer("ui.booking.calendar"');
-    expect(calendarSource).toContain('tCustomer("ui.calendar.calendarTab")');
-    expect(calendarSource).toContain('tCustomer("ui.calendar.ordersTab")');
 
     expect(calendarSource).not.toContain("ui.map.searchExperience");
     expect(calendarSource).toContain('aria-label={tCustomer("ui.calendar.actions")}');
     expect(calendarSource).toContain("min-h-[104px]");
-    expect(calendarSource).toContain('placeholder={tCustomer("ui.calendar.searchBookings")}');
     expect(calendarSource).not.toContain("stats.map");
   });
 
   it("keeps expanded filters compact on phones and on one desktop row", () => {
-    expect(calendarSource).toContain('className="grid grid-cols-2 gap-2 lg:grid-cols-7"');
-    expect(calendarSource).toContain('className="col-span-2 flex min-w-0 lg:col-span-2"');
-    expect(calendarSource).toContain("<DiscoverySearchField");
+    expect(calendarSource).toContain('className="grid grid-cols-2 gap-2 lg:grid-cols-4"');
     expect(calendarSource).toContain('className="col-span-2 min-w-0 lg:col-span-1 h-10 rounded-xl');
     expect(calendarSource).toContain('className="col-span-2 grid grid-cols-2 gap-2 lg:col-span-2"');
   });
@@ -48,12 +32,6 @@ describe("calendar-first My Activity flow", () => {
     expect(calendarSource).toContain('month: "long"');
     expect(calendarSource).toContain("selectCalendarMonth");
     expect(calendarSource).toContain("monthOptions.map");
-  });
-
-  it("derives the calendar scope from the URL instead of passing props to a route page", () => {
-    expect(calendarSource).toContain("useSearchParams");
-    expect(calendarSource).toContain('isActivityHistory(searchParams.get("history"))');
-    expect(activitySource).not.toContain("initialScope=");
   });
 
   it("shows bookings only after their order settles and refreshes when payment status changes", () => {
@@ -78,15 +56,15 @@ describe("calendar-first My Activity flow", () => {
     expect(calendarSource).toContain('setSelectedDayKey(key)');
     expect(calendarSource).toContain('<BookingDayDrawer date={selectedDayDate} groups={selectedDayGroups}');
     expect(calendarSource).toContain("const dayGroups = inMonth ? bookingsByDay[key] || [] : [];");
-    expect(calendarSource).toContain('className="space-y-4 border-t border-slate-200/80 p-4 sm:p-6 dark:border-border"');
+    expect(calendarSource).toContain('className="space-y-4 border-t border-border p-4 sm:p-6"');
     expect(calendarSource).not.toContain('className="hidden space-y-3 border-t border-border p-4 md:block"');
-    expect(calendarSource).toContain('divide-y divide-slate-200/70 dark:divide-border/70');
+    expect(calendarSource).toContain('divide-y divide-border');
     expect(calendarSource).toContain('visibleOtherItineraryGroups.map(renderItineraryCard)');
   });
 
   it("links every booking in an outside-month group and searches its reference", () => {
     expect(calendarSource).toContain("group.bookings.map((booking)");
-    expect(calendarSource).toContain('href={`/customer/bookings/${booking.id}`}');
+    expect(calendarSource).toContain('href={`/customer/orders/${booking.orderId}`}');
     expect(calendarSource).toContain("booking.id, booking.orderId");
     expect(calendarSource).not.toContain("onClick={() => group.slotStartsAt && setSelectedDayKey");
   });

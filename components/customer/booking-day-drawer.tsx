@@ -5,20 +5,11 @@ import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import { ArrowUpRight, Clock3, MapPin, Users, X } from "lucide-react";
 import type { Outlet } from "@/backend/core/types";
+import { BOOKING_STATUS_GROUP, StatusTag } from "@/components/customer/status-tag";
 import { formatBookingTime } from "@/lib/customer/itinerary-calendar";
 import type { BookingItineraryGroup } from "@/lib/customer/itinerary-calendar";
 import { formatDate } from "@/lib/i18n/format";
 import { DEFAULT_LOCALE, isAppLocale } from "@/lib/i18n/locale";
-
-function statusClass(status: BookingItineraryGroup["status"]) {
-  if (status === "mixed" || status === "cancelled" || status === "no_show") {
-    return "bg-destructive/10 text-destructive";
-  }
-  if (status === "checked_in") {
-    return "bg-amber-500/10 text-amber-800 dark:text-amber-400";
-  }
-  return "bg-secondary text-primary";
-}
 
 export function BookingDayDrawer({
   date,
@@ -84,7 +75,7 @@ export function BookingDayDrawer({
             {groups.map((group) => {
               const outletName = outletMap.get(group.outletId)?.name || t("ui.labels.mylawatanOutlet");
               return <div key={group.key} className="rounded-2xl border border-border bg-secondary/50 p-4">
-                <div className="flex items-start justify-between gap-3"><p className="min-w-0 break-words whitespace-normal text-sm font-bold text-foreground">{group.activityName}</p><span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${statusClass(group.status)}`}>{t(`ui.calendar.statuses.${group.status}`)}</span></div>
+                <div className="flex items-start justify-between gap-3"><p className="min-w-0 break-words whitespace-normal text-sm font-bold text-foreground">{group.activityName}</p><StatusTag status={group.status} group={BOOKING_STATUS_GROUP[group.status]} label={t(`ui.calendar.statuses.${group.status}`)} className="shrink-0" /></div>
                 <div className="mt-3 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2"><span className="inline-flex items-center gap-1.5"><Clock3 size={14} className="text-primary" /> {formatBookingTime(group.slotStartsAt)}</span><span className="inline-flex items-center gap-1.5"><Users size={14} className="text-primary" /> {t("strictMigration.bookingDay.guestBookingCount", { guests: group.totalQty, bookings: group.bookings.length })}</span><span className="inline-flex items-center gap-1.5 sm:col-span-2"><MapPin size={14} className="text-primary" /> {outletName}</span></div>
                 <div className="mt-5 border-t border-border pt-4">
                   <div className="flex items-center justify-between gap-3">
@@ -98,7 +89,7 @@ export function BookingDayDrawer({
                     {group.bookings.map((booking, index) => (
                       <Link
                         key={booking.id}
-                        href={`/customer/bookings/${booking.id}`}
+                        href={`/customer/orders/${booking.orderId}`}
                         className="group flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 transition hover:border-primary/30 hover:bg-secondary/40 focus:outline-none focus:ring-2 focus:ring-primary/30"
                       >
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-[10px] font-bold text-primary">

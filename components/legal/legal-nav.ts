@@ -21,6 +21,6 @@ export function legalNavItems(t: TFunction): LegalNavItem[] {
     { href: '/legal/privacy', label: t('customer:legal.nav.privacy') },
     { href: '/legal/terms', label: t('customer:legal.nav.terms') },
     { href: '/legal/data', label: t('customer:legal.nav.data') },
-    { href: '/legal/about', label: t('customer:legal.nav.about') },
+    ...(ABOUT_PAGE_VISIBLE ? [{ href: '/legal/about', label: t('customer:legal.nav.about') }] : []),
   ];
 }

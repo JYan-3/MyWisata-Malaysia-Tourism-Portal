@@ -9,7 +9,7 @@ describe("customer booking mobile overlays", () => {
   it("hides the floating support launcher on booking details at phone widths", () => {
     expect(layoutSource).toContain('const isBookingDetailRoute = /^\\/customer\\/bookings\\/[^/]+\\/?$/.test(pathname);');
     expect(layoutSource).toContain("|| isBookingDetailRoute");
-    expect(layoutSource).toContain("<ChatbotWidget hideLauncherOnMobile={hideMobileChatLauncher} />");
+    expect(layoutSource).toContain("<ChatbotWidget hideLauncherOnMobile={hideMobileChatLauncher} unreadTickets={unreadTickets} />");
     expect(chatbotSource).toContain('hideLauncherOnMobile ? "max-md:hidden" : ""');
   });
 });

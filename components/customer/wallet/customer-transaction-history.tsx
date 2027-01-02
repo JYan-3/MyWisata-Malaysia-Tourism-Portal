@@ -1,15 +1,19 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import Link from "next/link";
+import { ArrowDownLeft, ArrowUpRight, Award, Clock3, CreditCard, Plus, RotateCcw, ShoppingBag, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { WalletTransaction } from "@/backend/core/types";
 import { getCustomerWalletTransactionPage } from "@/backend/domains/commerce";
+import { StatusTag } from "@/components/customer/status-tag";
+import { Pagination } from "@/components/shared/pagination";
 import { Button } from "@/components/ui/button";
+import { formatMYR } from "@/lib/i18n/format";
 import {
-  buildCustomerHistoryQuery, CUSTOMER_HISTORY_TYPES, CUSTOMER_HISTORY_DIRECTIONS,
-  CUSTOMER_HISTORY_PAGE_SIZE, DEFAULT_CUSTOMER_HISTORY_FILTERS, type CustomerHistoryFilters,
+  CUSTOMER_HISTORY_TYPES, CUSTOMER_HISTORY_PAGE_SIZE, DEFAULT_CUSTOMER_HISTORY_FILTERS, type CustomerHistoryFilters,
 } from "@/lib/wallet/customer-transaction-filters";
+import { WITHDRAWAL_STATUS } from "@/lib/wallet/withdrawal-status-tag";
 import {
   customerVisibleTransactions,
   signedTransactionAmount,
@@ -17,26 +21,45 @@ import {
 
 const WALLET_READ_TIMEOUT_MS = 8_000;
 
-export function CustomerTransactionHistory({ userId, refreshKey }: { userId: string; refreshKey: number }) {
+// Balance adjustments are rare, so they are listed under All only.
+const ACTIVITY_TYPES = CUSTOMER_HISTORY_TYPES.filter((type) => type !== "adjustment");
+
+const TYPE_ICONS: Record<string, LucideIcon> = {
+  topup: Plus,
+  spend: ShoppingBag,
+  refund: RotateCcw,
+  earnings: Award,
+  earnings_pending: Clock3,
+  earnings_confirm: Award,
+  earnings_reverse: RotateCcw,
+  withdrawal_reserve: ArrowUpRight,
+  withdrawal_cancel: RotateCcw,
+};
+
+/** Only the customer's own purchases open an order; earnings carry the order of whoever bought. */
+function transactionHref(transaction: WalletTransaction): string | null {
+  if (transaction.withdrawalId) return `/customer/wallet/withdrawals/${transaction.withdrawalId}`;
+  if (transaction.orderId && (transaction.type === "spend" || transaction.type === "refund")) return `/customer/orders/${transaction.orderId}`;
+  return null;
+}
+
+const ROW_CLASS = "flex w-full items-center justify-between gap-3 py-4 text-left";
+
+export function CustomerTransactionHistory({ userId, refreshKey, pendingRewards = 0 }: { userId: string; refreshKey: number; pendingRewards?: number }) {
   const { t, i18n } = useTranslation("customer");
   const locale = i18n.language === "en" ? "en-MY" : i18n.language;
   const [filters, setFilters] = useState(DEFAULT_CUSTOMER_HISTORY_FILTERS);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ key: string; transactions: WalletTransaction[]; total: number; failed: boolean } | null>(null);
   const requestKey = JSON.stringify([userId, filters, refreshKey, attempt]);
-  const validation = buildCustomerHistoryQuery(filters);
   const currentResult = result?.key === requestKey ? result : null;
-  const loading = validation.ok && !currentResult;
+  const loading = !currentResult;
   const transactions = currentResult?.transactions ?? [];
   const visibleTransactions = customerVisibleTransactions(transactions);
   const total = currentResult?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / CUSTOMER_HISTORY_PAGE_SIZE));
-  const hasFilters = filters.type !== "all" || filters.direction !== "all" || !!filters.from || !!filters.to;
-  const controlClass = "h-10 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground leading-5 outline-none focus:ring-2 focus:ring-primary/30";
-  const selectClass = "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/30";
 
   useEffect(() => {
-    if (!buildCustomerHistoryQuery(filters).ok) return;
     let active = true;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), WALLET_READ_TIMEOUT_MS);
@@ -60,83 +83,102 @@ export function CustomerTransactionHistory({ userId, refreshKey }: { userId: str
     }
   }, [currentResult, filters.page, pages]);
 
-  function changeFilters(patch: Partial<Omit<CustomerHistoryFilters, "page">>) {
-    setFilters((current) => ({ ...current, ...patch, page: 1 }));
+  function chooseType(type: CustomerHistoryFilters["type"]) {
+    setFilters((current) => ({ ...current, type, page: 1 }));
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-card">
-      <div className="border-b border-border px-5 py-4">
-        <h2 className="text-sm font-bold text-foreground">{t("ui.wallet.transactionHistory")}</h2>
-        <div className="mt-4 grid grid-cols-1 items-end gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto]">
-          <select name="transaction-type" aria-label={t("ui.wallet.historyFilters.type")} className={selectClass} value={filters.type} onChange={(event) => changeFilters({ type: event.target.value as CustomerHistoryFilters["type"] })}>
-            {CUSTOMER_HISTORY_TYPES.map((type) => <option key={type} value={type}>{t(`ui.wallet.historyFilters.types.${type}`)}</option>)}
-          </select>
-          <select name="transaction-direction" aria-label={t("ui.wallet.historyFilters.direction")} className={selectClass} value={filters.direction} onChange={(event) => changeFilters({ direction: event.target.value as CustomerHistoryFilters["direction"] })}>
-            {CUSTOMER_HISTORY_DIRECTIONS.map((direction) => <option key={direction} value={direction}>{t(`ui.wallet.historyFilters.directions.${direction}`)}</option>)}
-          </select>
-          <div className="relative">
-            <input name="transaction-from" type="date" aria-label={t("ui.wallet.historyFilters.from")} className={`${controlClass} ${filters.from ? "" : "text-transparent"}`} value={filters.from} onChange={(event) => changeFilters({ from: event.target.value })} />
-            {!filters.from && <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground">{t("ui.wallet.historyFilters.from")}</span>}
-          </div>
-          <div className="relative">
-            <input name="transaction-to" type="date" aria-label={t("ui.wallet.historyFilters.to")} className={`${controlClass} ${filters.to ? "" : "text-transparent"}`} value={filters.to} onChange={(event) => changeFilters({ to: event.target.value })} />
-            {!filters.to && <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground">{t("ui.wallet.historyFilters.to")}</span>}
-          </div>
-          <Button type="button" variant="outline" onClick={() => setFilters({ ...DEFAULT_CUSTOMER_HISTORY_FILTERS })} disabled={!hasFilters && filters.page === 1}>
-            {t("ui.wallet.historyFilters.clear")}
-          </Button>
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">{t("ui.wallet.historyFilters.timezone")}</p>
+    <section aria-labelledby="wallet-activity">
+      <h2 id="wallet-activity" className="font-[family-name:var(--font-display)] text-2xl font-bold text-primary">{t("ui.wallet.activity")}</h2>
+      <div role="group" aria-label={t("ui.wallet.historyFilters.type")} className="mt-4 flex overflow-x-auto border-b border-border hide-scrollbar">
+        {ACTIVITY_TYPES.map((type) => {
+          const active = filters.type === type;
+          return (
+            <button
+              key={type}
+              type="button"
+              aria-pressed={active}
+              onClick={() => chooseType(type)}
+              className={`-mb-px min-h-12 flex-1 shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-4 text-sm transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${active ? "border-primary font-semibold text-primary" : "border-transparent font-medium text-muted-foreground"}`}
+            >
+              {t(`ui.wallet.historyFilters.types.${type}`)}
+            </button>
+          );
+        })}
       </div>
-      {!validation.ok ? (
-        <p role="alert" className="px-5 py-6 text-sm text-destructive">{t(`ui.wallet.historyFilters.${validation.error}`)}</p>
-      ) : loading ? (
-        <p role="status" className="px-5 py-8 text-center text-sm text-muted-foreground">{t("ui.wallet.historyFilters.loading")}</p>
+
+      {filters.type === "all" && filters.page === 1 && pendingRewards > 0 && (
+        <button type="button" onClick={() => chooseType("earnings")} className={`${ROW_CLASS} group cursor-pointer border-b border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary`}>
+          <ActivityText icon={Clock3} title={t("ui.wallet.pendingRewards")} meta={t("ui.wallet.pendingRewardsHint")} linked />
+          <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-4">
+            <StatusTag status="pending" label={t("ui.wallet.pendingTag")} />
+            <span className="font-sans font-bold tabular-nums text-foreground">+{formatMYR(pendingRewards)}</span>
+          </span>
+        </button>
+      )}
+
+      {loading ? (
+        <p role="status" className="py-10 text-center text-sm text-muted-foreground">{t("ui.wallet.historyFilters.loading")}</p>
       ) : currentResult?.failed ? (
-        <div role="alert" className="space-y-3 px-5 py-6 text-center text-sm text-muted-foreground">
+        <div role="alert" className="space-y-3 py-8 text-center text-sm text-muted-foreground">
           <p>{t("ui.wallet.historyFilters.error")}</p>
           <Button type="button" variant="outline" onClick={() => setAttempt((value) => value + 1)}>{t("ui.wallet.historyFilters.retry")}</Button>
         </div>
       ) : visibleTransactions.length === 0 ? (
-        <div role="status" className="px-5 py-8 text-center text-sm text-muted-foreground">{t(hasFilters || filters.page > 1 ? "ui.wallet.historyFilters.noMatches" : "ui.wallet.noTransactions")}</div>
+        <div role="status" className="py-10 text-center text-sm text-muted-foreground">{t(filters.type !== "all" || filters.page > 1 ? "ui.wallet.historyFilters.noMatches" : "ui.wallet.noTransactions")}</div>
       ) : (
-        <div className="divide-y divide-border">
+        <ul className="divide-y divide-border">
           {visibleTransactions.map((transaction) => {
             const debit = transaction.direction === "debit";
+            const amountClass = transaction.direction === "debit" ? "text-wallet-debit" : "text-foreground";
+            const href = transactionHref(transaction);
+            const withdrawal = transaction.type === "withdrawal_reserve" && transaction.withdrawalStatus ? WITHDRAWAL_STATUS[transaction.withdrawalStatus] : undefined;
             // Card and bank payments are listed too, but never change the wallet balance.
             const outsideWallet = transaction.walletId === null;
-            const amountClass = transaction.direction === "debit" ? "text-wallet-debit" : "text-foreground";
-            const label = t(`ui.wallet.transactionType.${transaction.type}`);
-
+            const meta = [
+              new Date(transaction.createdAt).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuala_Lumpur" }),
+              transaction.orderReference,
+            ].filter(Boolean).join(", ");
+            const content = <>
+              <ActivityText icon={TYPE_ICONS[transaction.type] ?? (debit ? ArrowUpRight : ArrowDownLeft)} title={t(`ui.wallet.transactionType.${transaction.type}`)} meta={meta} linked={Boolean(href)} />
+              <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-4">
+                {withdrawal && <StatusTag status={transaction.withdrawalStatus!} group={withdrawal.group} label={t(`ui.wallet.withdrawalStatus.${withdrawal.key}`)} />}
+                {outsideWallet && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><CreditCard size={13} aria-hidden="true" />{t("ui.wallet.cardPayment")}</span>}
+                <span className={`font-sans font-bold tabular-nums ${amountClass}`}>{signedTransactionAmount(transaction)}</span>
+              </span>
+            </>;
             return (
-              <article key={transaction.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${debit ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
-                    {debit ? <ArrowUpRight size={15} aria-hidden="true" /> : <ArrowDownLeft size={15} aria-hidden="true" />}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="break-words whitespace-normal text-sm font-semibold text-foreground">{label}</p>
-                    <p className="text-xs text-muted-foreground">{new Date(transaction.createdAt).toLocaleDateString(locale, { timeZone: "Asia/Kuala_Lumpur" })}{outsideWallet ? ` · ${t(`ui.wallet.outsideWallet.${debit ? "paid" : "returned"}`)}` : ""}</p>
-                  </div>
-                </div>
-                <p className={`shrink-0 font-sans font-bold ${amountClass}`}>
-                  {signedTransactionAmount(transaction)}
-                </p>
-              </article>
+              <li key={transaction.id}>
+                {href
+                  ? <Link href={href} className={`${ROW_CLASS} group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary`}>{content}</Link>
+                  : <div className={ROW_CLASS}>{content}</div>}
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-      {validation.ok && !loading && !currentResult?.failed && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-4">
-          <p role="status" className="text-xs text-muted-foreground">{t("ui.wallet.historyFilters.page", { page: filters.page, pages, total })}</p>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" disabled={filters.page <= 1} onClick={() => setFilters((current) => ({ ...current, page: current.page - 1 }))}>{t("ui.wallet.historyFilters.previous")}</Button>
-            <Button type="button" variant="outline" disabled={filters.page >= pages} onClick={() => setFilters((current) => ({ ...current, page: current.page + 1 }))}>{t("ui.wallet.historyFilters.next")}</Button>
-          </div>
-        </div>
+      {!loading && !currentResult?.failed && total > 0 && (
+        <Pagination
+          ariaLabel={t("ui.wallet.activity")}
+          currentPage={filters.page}
+          totalPages={pages}
+          totalItems={total}
+          pageSize={CUSTOMER_HISTORY_PAGE_SIZE}
+          onPageChange={(page) => setFilters((current) => ({ ...current, page }))}
+        />
       )}
     </section>
+  );
+}
+
+function ActivityText({ icon: Icon, title, meta, linked }: { icon: LucideIcon; title: string; meta: string; linked?: boolean }) {
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-secondary text-primary"><Icon size={18} aria-hidden="true" /></span>
+      <span className="min-w-0">
+        <span className={`block break-words text-sm font-semibold text-foreground ${linked ? "decoration-accent decoration-[3px] underline-offset-4 group-hover:underline" : ""}`}>{title}</span>
+        <span className="block break-words text-xs text-muted-foreground">{meta}</span>
+      </span>
+    </span>
   );
 }

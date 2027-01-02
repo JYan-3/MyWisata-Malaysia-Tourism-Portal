@@ -6,10 +6,13 @@ import { CheckReadIcon } from "@solar-icons/react/linear/check-read";
 import { useTranslation } from "react-i18next";
 import { Pagination } from "@/components/shared/pagination";
 import { NotificationRow } from "@/components/shared/notification-row";
+import { ToolbarSelect } from "@/components/shared/toolbar-select";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/providers/auth";
 import type { Notification, NotificationBellProps } from "./notification-bell";
 import { formatDateTime } from "@/lib/i18n/format";
 import { DEFAULT_LOCALE, isAppLocale } from "@/lib/i18n/locale";
+import { customerNotificationAction } from "@/lib/notifications/customer-action";
 import { localizeNotification } from "@/lib/notifications/localize";
 
 export type NotificationCenterProps = Omit<NotificationBellProps, "allHref"> & { pageSize?: number };
@@ -48,17 +51,22 @@ export function NotificationCenter({ scope = "customer", vendorId = null, catego
   const locale = isAppLocale(i18n.resolvedLanguage) ? i18n.resolvedLanguage : DEFAULT_LOCALE;
   const identityKey = `${currentUser?.id ?? "guest"}:${scope}:${scope === "vendor" ? vendorId ?? "" : ""}`;
   const identityRef = useRef(identityKey);
+  // Customers combine a category with "Unread only"; the staff and vendor lists keep Unread as one of their tabs.
+  const isCustomer = scope === "customer";
   const [filter, setFilter] = useState("all");
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const isUnreadView = unreadOnly || filter === "unread";
   const [loadedPage, setLoadedPage] = useState<LoadedPage | null>(null);
   const [pageState, setPageState] = useState({ viewKey: "", page: 1 });
   const [error, setError] = useState<{ identityKey: string; message: string } | null>(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const safePageSize = Math.min(50, Math.max(1, pageSize));
   const visibleError = error?.identityKey === identityKey ? error.message : null;
-  const pageViewKey = `${identityKey}:${filter}:${safePageSize}`;
+  const pageViewKey = `${identityKey}:${filter}:${unreadOnly}:${safePageSize}`;
   const page = pageState.viewKey === pageViewKey ? pageState.page : 1;
   const dataKey = `${pageViewKey}:${page}`;
   const items = loadedPage?.dataKey === dataKey ? loadedPage.items : [];
+  const isLoading = isCustomer && loadedPage?.dataKey !== dataKey && !visibleError;
   const totalPages = loadedPage?.dataKey === dataKey ? loadedPage.totalPages : 1;
   const total = loadedPage?.dataKey === dataKey ? loadedPage.total : 0;
   // Unread is a first-class read-state filter rendered below. Do not render a
@@ -91,8 +99,8 @@ export function NotificationCenter({ scope = "customer", vendorId = null, catego
         const params = new URLSearchParams({ page: String(page), pageSize: String(safePageSize) });
         if (scope === "vendor") { params.set("scope", "vendor"); if (vendorId) params.set("vendorId", vendorId); }
         else if (scope === "staff") params.set("scope", "staff");
-        if (filter === "unread") params.set("read", "unread");
-        else if (filter !== "all") params.set("category", filter);
+        if (isUnreadView) params.set("read", "unread");
+        if (filter !== "all" && filter !== "unread") params.set("category", filter);
         const response = await fetch(`/api/notifications?${params}`, { signal: controller.signal });
         const body = await response.json() as ApiBody;
         if (controller.signal.aborted || identityRef.current !== requestIdentity) return;
@@ -114,7 +122,7 @@ export function NotificationCenter({ scope = "customer", vendorId = null, catego
       }
     })();
     return () => controller.abort();
-  }, [dataKey, filter, identityKey, page, pageViewKey, refreshVersion, safePageSize, scope, vendorId, t]);
+  }, [dataKey, filter, identityKey, isUnreadView, page, pageViewKey, refreshVersion, safePageSize, scope, vendorId, t]);
 
   async function markRead(id: string) {
     const requestIdentity = identityKey;
@@ -162,7 +170,14 @@ export function NotificationCenter({ scope = "customer", vendorId = null, catego
 
   return (
     <div>
-      {/* Clean UnderlineTabs filter bar + quiet Mark all as read action */}
+      {isCustomer ? (
+        <div className="mb-6 flex flex-wrap items-center gap-2">
+          <ToolbarSelect label={t("notifications.filterByCategory")} value={filter} options={tabs.filter((tab) => tab.value !== "unread")} onChange={setFilter} />
+          <Button type="button" variant={unreadOnly ? "default" : "outline"} aria-pressed={unreadOnly} onClick={() => setUnreadOnly((value) => !value)} className="h-11 sm:ml-auto">{t("notifications.unreadOnly")}</Button>
+          <Button type="button" variant="outline" onClick={() => void markAll()} className="h-11 max-sm:w-full"><CheckReadIcon size={16} aria-hidden />{t("notifications.markAllAsRead")}</Button>
+        </div>
+      ) : (
+      /* Clean UnderlineTabs filter bar + quiet Mark all as read action */
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border">
         <div
           role="tablist"
@@ -202,6 +217,7 @@ export function NotificationCenter({ scope = "customer", vendorId = null, catego
           <span>{t("notifications.markAllAsRead")}</span>
         </button>
       </div>
+      )}
 
       {visibleError && (
         <p role="alert" className="mb-6 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
@@ -210,13 +226,15 @@ export function NotificationCenter({ scope = "customer", vendorId = null, catego
       )}
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border/70">
-        {items.length === 0 ? (
+        {isLoading ? (
+          <p role="status" className="px-6 py-14 text-center text-sm text-muted-foreground">{t("states.loadingEllipsis")}</p>
+        ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
             <span aria-hidden="true" className="mb-3 flex size-11 items-center justify-center rounded-full bg-muted/80 text-muted-foreground">
               <BellIcon size={20} aria-hidden />
             </span>
             <p className="text-sm font-medium text-muted-foreground">
-              {filter === "unread"
+              {isUnreadView
                 ? t("notifications.noUnread")
                 : t("notifications.noNotificationsFound")}
             </p>
@@ -229,6 +247,7 @@ export function NotificationCenter({ scope = "customer", vendorId = null, catego
               if (Number.isFinite(resolvedTime)) metadata.resolved_at_label = formatDateTime(resolvedTime, locale);
             }
             const localized = localizeNotification({ ...item, metadata }, (key, options) => t(key, options));
+            const action = isCustomer ? customerNotificationAction(item) : null;
             return (
               <NotificationRow
                 key={item.id}
@@ -243,6 +262,8 @@ export function NotificationCenter({ scope = "customer", vendorId = null, catego
                   if (!target.readAt) void markRead(target.id);
                 }}
                 variant="page"
+                detailed={isCustomer}
+                actionLabel={action ? t(`notifications.actions.${action}`) : undefined}
               />
             );
           })

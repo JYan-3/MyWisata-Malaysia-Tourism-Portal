@@ -10,6 +10,7 @@ import { TicketIcon } from "@solar-icons/react/linear/ticket";
 import { useTranslation } from "react-i18next";
 import { CustomerQrPassCard } from "@/components/customer/customer-qr-pass-card";
 import { BookingQrCode } from "@/components/customer/booking-qr-code";
+import { StatusTag, type StatusGroup } from "@/components/customer/status-tag";
 import { CustomerQrPassSection } from "@/components/customer/customer-qr-pass-section";
 import { EventPickupQrCodes } from "@/components/customer/event-pickup-qr-codes";
 import { PickupCodeCopy } from "@/components/customer/pickup-code-copy";
@@ -101,35 +102,13 @@ function groupOrderPickupsByShop(
   return Array.from(groups.values());
 }
 
-const STATUS_PILL_TONES = {
-  done: {
-    pill: "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-    dot: "bg-emerald-500 dark:bg-emerald-400",
-  },
-  waiting: {
-    pill: "bg-amber-500/12 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
-    dot: "bg-amber-500 dark:bg-amber-400",
-  },
-  arrived: {
-    pill: "bg-blue-500/12 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
-    dot: "bg-blue-500 dark:bg-blue-400",
-  },
-  muted: {
-    pill: "bg-muted text-muted-foreground dark:bg-muted/80 dark:text-muted-foreground",
-    dot: "bg-slate-400 dark:bg-slate-500",
-  },
-} as const;
-
-function foodStatusTone(status: FoodPass["status"]) {
-  if (status === "fulfilled") return STATUS_PILL_TONES.done;
-  if (status === "checked_in") return STATUS_PILL_TONES.arrived;
-  return STATUS_PILL_TONES.waiting;
+function foodStatusGroup(status: FoodPass["status"]): StatusGroup {
+  return status === "fulfilled" ? "done" : "ready";
 }
 
-function retailStatusTone(status: RetailPass["status"]) {
-  if (status === "collected" || status === "legacy_completed") return STATUS_PILL_TONES.done;
-  if (status === "pending") return STATUS_PILL_TONES.waiting;
-  return STATUS_PILL_TONES.muted;
+function retailStatusGroup(status: RetailPass["status"]): StatusGroup {
+  if (status === "collected" || status === "legacy_completed") return "done";
+  return status === "pending" ? "ready" : "stop";
 }
 
 export function OrderPickupQrCodes({ orderId, tickets: ticketPresentations = [] }: { orderId: string; tickets?: TicketPresentation[] }) {
@@ -323,7 +302,6 @@ export function OrderPickupQrCodes({ orderId, tickets: ticketPresentations = [] 
 
                   <div className="mt-2.5 space-y-2.5">
                     {shop.foodOrders.map((food) => {
-                      const tone = foodStatusTone(food.status);
                       return (
                         <div key={`${food.outletId}-${food.mode}-${food.foodToken}`} className="space-y-1.5">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -332,13 +310,7 @@ export function OrderPickupQrCodes({ orderId, tickets: ticketPresentations = [] 
                                 ? t("ui.checkout.foodModes.dine_in")
                                 : t("ui.checkout.foodModes.takeaway")}
                             </span>
-                            <span
-                              role="status"
-                              className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${tone.pill}`}
-                            >
-                              <span className={`size-1.5 shrink-0 rounded-full ${tone.dot}`} aria-hidden="true" />
-                              <span>{t(`ui.booking.foodOrderStatus.${food.status}`)}</span>
-                            </span>
+                            <span role="status"><StatusTag status={food.status} group={foodStatusGroup(food.status)} label={t(`ui.booking.foodOrderStatus.${food.status}`)} /></span>
                           </div>
                           <ul className="space-y-1 text-sm text-foreground">
                             {food.items.map((item, index) => (
@@ -360,7 +332,6 @@ export function OrderPickupQrCodes({ orderId, tickets: ticketPresentations = [] 
                         className={`space-y-2 ${shop.foodOrders.length > 0 ? "border-t border-border/50 pt-2.5" : ""}`}
                       >
                         {shop.retailPickups.map((retail) => {
-                          const tone = retailStatusTone(retail.status);
                           const isRefundPaused = retail.status === "refund_paused";
                           return (
                             <li key={retail.orderItemId} className="space-y-1.5">
@@ -373,23 +344,11 @@ export function OrderPickupQrCodes({ orderId, tickets: ticketPresentations = [] 
                                   )}
                                 </span>
                                 {!isRefundPaused && (
-                                  <span
-                                    role="status"
-                                    className={`inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${tone.pill}`}
-                                  >
-                                    <span className={`size-1.5 shrink-0 rounded-full ${tone.dot}`} aria-hidden="true" />
-                                    <span>{t(`ui.pickupPasses.status.${retail.status}`)}</span>
-                                  </span>
+                                  <span role="status"><StatusTag status={retail.status} group={retailStatusGroup(retail.status)} label={t(`ui.pickupPasses.status.${retail.status}`)} /></span>
                                 )}
                               </div>
                               {isRefundPaused && (
-                                <div
-                                  role="status"
-                                  className={`flex items-start gap-2 rounded-2xl px-3 py-2 text-xs leading-relaxed ${tone.pill}`}
-                                >
-                                  <span className={`mt-1.5 size-1.5 shrink-0 rounded-full ${tone.dot}`} aria-hidden="true" />
-                                  <span>{t("ui.pickupPasses.status.refund_paused")}</span>
-                                </div>
+                                <p role="status" className="rounded-[10px] bg-secondary px-3 py-2 text-xs leading-relaxed text-foreground">{t("ui.pickupPasses.status.refund_paused")}</p>
                               )}
                             </li>
                           );
@@ -404,7 +363,6 @@ export function OrderPickupQrCodes({ orderId, tickets: ticketPresentations = [] 
                             ? ticketProgress(ticket.policy, ticket.entryLimit, ticket.entriesUsed)
                             : null;
                           const usedUp = Boolean(progress && progress.remaining === 0);
-                          const tone = usedUp ? STATUS_PILL_TONES.done : ticket.ticketCode ? STATUS_PILL_TONES.waiting : STATUS_PILL_TONES.muted;
                           return (
                             <li key={ticket.bookingId} className="space-y-1.5">
                               <p className="flex items-start gap-1.5 text-sm leading-snug text-foreground">
@@ -418,17 +376,18 @@ export function OrderPickupQrCodes({ orderId, tickets: ticketPresentations = [] 
                                 </p>
                               )}
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                <span role="status" className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${tone.pill}`}>
-                                  <span className={`size-1.5 shrink-0 rounded-full ${tone.dot}`} aria-hidden="true" />
-                                  <span>
-                                    {usedUp
+                                <span role="status">
+                                  <StatusTag
+                                    status={usedUp ? "completed" : ticket.ticketCode ? "upcoming" : "unavailable"}
+                                    group={usedUp ? "done" : ticket.ticketCode ? "ready" : "stop"}
+                                    label={usedUp
                                       ? t("ui.booking.allEntriesUsed")
                                       : !ticket.ticketCode
                                         ? t("ui.booking.qrUnavailable")
                                         : progress
                                           ? t("ui.booking.entryProgress", { used: progress.used, total: progress.total, unit: t(`ui.booking.entryUnits.${progress.unit === "entry" ? "entry" : progress.unit === "visits" ? "visits" : "guests"}`) })
                                           : t("ui.booking.entryPass")}
-                                  </span>
+                                  />
                                 </span>
                                 {!usedUp && ticket.ticketCode && ticket.policy === "multi_entry" && ticket.validUntil && (
                                   <span className="text-[11px] text-muted-foreground">

@@ -324,6 +324,34 @@
         "kyc": "Complete KYC",
         "profileLimited": "Profile · Limited Affiliate",
         "kycFull": "KYC · Full Affiliate"
+      },
+      "steps": {
+        "title": "Verification",
+        "done": "Done",
+        "continue": "Continue",
+        "open": "Start",
+        "review": "In review",
+        "resubmit": "Needs new submission",
+        "missing": "Still needed: {{items}}",
+        "fields": {
+          "full_name": "name",
+          "avatar": "photo",
+          "bio": "short bio",
+          "city": "home city",
+          "country": "country"
+        },
+        "phone": {
+          "title": "Phone",
+          "unlocks": "Lets you top up your wallet."
+        },
+        "profile": {
+          "title": "Profile",
+          "unlocks": "Lets you recommend a vendor."
+        },
+        "kyc": {
+          "title": "Identity check",
+          "unlocks": "Lets you withdraw earnings."
+        }
       }
     },
     "phoneVerification": {
@@ -601,7 +629,10 @@
       "vouchersKeptForCart": "Kept for your cart, not used here: {{codes}}",
       "secureProtection": "Encrypted checkout and fraud protection",
       "walletSplitMinimumCard": "Remaining card payment must be at least {{amount}}.",
-      "methodMinimumAmount": "This payment method needs at least {{amount}}."
+      "methodMinimumAmount": "This payment method needs at least {{amount}}.",
+      "changeContact": "Change",
+      "changeVouchers": "Change in cart",
+      "productsOrdered": "Products ordered"
     },
     "booking": {
       "notFound": "Booking not found",
@@ -952,13 +983,13 @@
     },
     "wishlist": {
       "shortlist": "Your travel shortlist",
-      "title": "Saved Places & Items",
+      "title": "Saved",
       "explore": "Explore Malaysia",
       "keepClose": "Keep this one close",
       "savedPlaces": "Saved Places",
       "ready": "Ready when you are",
       "savedExperiences": "Saved Items",
-      "allSaved": "All Saved",
+      "allSaved": "All saved",
       "savedContent": "Saved content",
       "placeCount": "{{count}} places",
       "experienceCount": "{{count}} items",
@@ -985,7 +1016,9 @@
       "clearSearch": "Clear search",
       "placesPages": "Saved places pages",
       "hotelsPages": "Saved hotels pages",
-      "itemsPages": "Saved items pages"
+      "itemsPages": "Saved items pages",
+      "hotelsTab": "Hotels",
+      "productsTab": "Products"
     },
     "activity": {
       "noReviewsYet": "No reviews yet",
@@ -1668,7 +1701,19 @@
       "previewGuidance": "Check that this photo shows one document, all four corners, and a readable name and number. Avoid glare, fingers covering text, and collages. This preview does not verify your identity.",
       "confirmDocumentFrame": "I checked that all document edges and text are visible.",
       "confirmPassportFrame": "I checked the full passport data page and both MRZ lines are visible.",
-      "framingConfirmationRequired": "Review the photo and confirm that the required document sides are complete."
+      "framingConfirmationRequired": "Review the photo and confirm that the required document sides are complete.",
+      "steps": {
+        "label": "Identity check steps",
+        "document": "Document",
+        "details": "Check details",
+        "video": "Video"
+      },
+      "guide": {
+        "title": "Photos that work",
+        "original": "The original document, not a copy or a screen",
+        "corners": "All four corners inside the frame",
+        "sharp": "Sharp text, without glare or fingers over it"
+      }
     },
     "recommendations": {
       "vendorNameMin": "Please enter a vendor or business name with at least 3 characters.",
@@ -1769,7 +1814,7 @@
     "profileWizard": {
       "completion": "Profile completion",
       "stillNeeded": "Still needed: {{items}}",
-      "title": "Your profile",
+      "title": "My Profile",
       "description": "Manage your personal information, verification and preferences.",
       "completeTitle": "Complete your profile",
       "completeDescription": "Finish all steps to unlock recommendation submissions and affiliate links.",
@@ -2095,7 +2140,7 @@
         "previous": "Previous",
         "next": "Next",
         "types": {
-          "all": "All types",
+          "all": "All",
           "topup": "Top-ups",
           "spend": "Purchases",
           "earnings": "Earnings",
@@ -2232,7 +2277,24 @@
         "paid": "Paid by card or bank",
         "returned": "Returned to your card or bank"
       },
-      "withdrawalsPaused": "Withdrawals are paused while your shop is suspended."
+      "withdrawalsPaused": "Withdrawals are paused while your shop is suspended.",
+      "availableToSpend": "Available to spend",
+      "topupBucket": "Top-up",
+      "topupBucketRule": "Spend at checkout",
+      "earningsBucket": "Earnings",
+      "earningsBucketRule": "Spend or withdraw",
+      "moreToWithdraw": "{{amount}} more to withdraw",
+      "activity": "Activity",
+      "pendingTag": "Pending",
+      "cardPayment": "Card",
+      "withdrawalStatus": {
+        "review": "In review",
+        "hold": "On hold",
+        "processing": "Processing",
+        "paid": "Paid",
+        "rejected": "Rejected",
+        "failed": "Failed"
+      }
     },
     "profileSecurity": {
       "title": "Account security",
@@ -2282,7 +2344,15 @@
       "mobilityNotSet": "Mobility not set",
       "support": "Support",
       "supportDescription": "Get help from our team through the chat widget.",
-      "contactSupport": "Contact Support"
+      "contactSupport": "Contact Support",
+      "accountDetails": "Account details",
+      "manageAccount": "Manage account",
+      "password": "Password",
+      "shortBio": "Short bio",
+      "change": "Change",
+      "add": "Add",
+      "closeTitle": "Close your account?",
+      "keepAccount": "Keep account"
     },
     "orders": {
       "loadError": "Could not load your orders.",
@@ -2363,7 +2433,7 @@
       "previous": "Previous",
       "next": "Next",
       "pageOf": "Page {{page}} of {{pages}}",
-      "title": "Your orders",
+      "title": "My Orders",
       "description": "Track purchases, bookings, payment status and receipts.",
       "backToOrders": "Back to orders",
       "orderId": "Order number: {{id}}",
@@ -2404,7 +2474,36 @@
       "askSupport": "Ask about this order",
       "details": "Order details",
       "holdExpired": "Hold expired · Items released",
-      "holdRemaining": "Reserved for {{time}}"
+      "holdRemaining": "Reserved for {{time}}",
+      "allOrders": "All orders",
+      "upNext": "Up next",
+      "showQr": "Show QR",
+      "view": "View",
+      "listView": "List",
+      "calendarView": "Calendar",
+      "viewShop": "View shop",
+      "orderTotal": "Order total",
+      "payNow": "Pay now",
+      "cancelOrder": "Cancel order",
+      "openOrder": "Open order {{reference}}",
+      "shopStatus": {
+        "to_pay": "To pay",
+        "paid": "Paid",
+        "to_collect": "To collect",
+        "upcoming": "Upcoming",
+        "completed": "Completed",
+        "date_passed": "Date passed",
+        "cancelled": "Cancelled",
+        "refunded": "Refunded"
+      },
+      "moreItemsInShop_one": "{{count}} more item",
+      "moreItemsInShop_other": "{{count}} more items",
+      "moreShops_one": "{{count}} more shop in this order",
+      "moreShops_other": "{{count}} more shops in this order",
+      "progress": "Order progress",
+      "placed": "Order placed",
+      "shopsFinished": "{{done}} of {{total}} shops done",
+      "copied": "Copied"
     },
     "outletMenu": {
       "moreFromOutlet": "More from this outlet",
@@ -4012,7 +4111,9 @@
       "addCaption": "Add a caption…",
       "filters": {
         "all": "All",
-        "unread": "Unread"
+        "unread": "Unread",
+        "support": "Support",
+        "shops": "Shops"
       },
       "loadFailed": "Unable to load messages",
       "noConversations": "No conversations yet",

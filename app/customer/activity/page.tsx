@@ -1,18 +1,9 @@
-"use client";
+import { redirect } from "next/navigation";
+import { isActivityHistory, ordersHref, parseActivityTab } from "@/lib/customer/activity-navigation";
 
-import { useSearchParams } from "next/navigation";
-import OrdersPage from "@/app/customer/orders/page";
-import CustomerCalendarPage from "@/app/customer/calendar/page";
-import { isActivityHistory, parseActivityTab } from "@/lib/customer/activity-navigation";
-
-export default function CustomerActivityPage() {
-  const searchParams = useSearchParams();
-  const tab = parseActivityTab(searchParams.get("tab"));
-  const history = isActivityHistory(searchParams.get("history"));
-
-  return (
-    <div className="min-h-full bg-background">
-      {tab === "orders" ? <OrdersPage /> : <CustomerCalendarPage key={history ? "history" : "upcoming"} />}
-    </div>
-  );
+// My Activity became the calendar view of My Orders; old links and bookmarks keep working.
+export default async function CustomerActivityPage({ searchParams }: { searchParams: Promise<{ tab?: string | string[]; history?: string | string[] }> }) {
+  const { tab, history } = await searchParams;
+  const isOrders = typeof tab === "string" && parseActivityTab(tab) === "orders";
+  redirect(isOrders ? ordersHref("list") : ordersHref("calendar", typeof history === "string" && isActivityHistory(history)));
 }

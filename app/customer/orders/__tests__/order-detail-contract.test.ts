@@ -40,7 +40,6 @@ describe("customer order detail actions", () => {
   });
 
   it("does not render an empty or invented variant label for a booking item", () => {
-    expect(pageSource).toContain('item.variantLabel ? ` ${item.variantLabel}` : ""');
     expect(pageSource).toContain("item.variantLabel && <p");
   });
 

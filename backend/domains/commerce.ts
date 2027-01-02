@@ -236,6 +236,7 @@ type OrderItemRow = {
   /** null for event reservations, which are collected at an event location. */
   outlet_id: string | null;
   products?: { cover_url: string | null; categories?: { slug: string } | null } | null;
+  fulfil_status?: string | null;
 };
 
 function mapOrderItem(row: OrderItemRow): OrderItem {
@@ -251,6 +252,7 @@ function mapOrderItem(row: OrderItemRow): OrderItem {
     unitPrice: Number(row.unit_price),
     qty: row.quantity,
     outletId: row.outlet_id ?? "",
+    ...(row.fulfil_status ? { fulfilStatus: row.fulfil_status } : {}),
   };
 }
 
@@ -274,7 +276,7 @@ type OrderRow = {
 };
 
 export const ORDER_SELECT =
-  "id,display_id,user_id,contact_email,contact_name,contact_phone,stay_details,status,subtotal,discount_amount,total_amount,payment_method,payments(amount),voucher_code,created_at,order_items(product_id,product_name,image_url,variant_name,slot_starts_at,nights,stay_details,unit_price,quantity,outlet_id,products(cover_url,categories(slug)))";
+  "id,display_id,user_id,contact_email,contact_name,contact_phone,stay_details,status,subtotal,discount_amount,total_amount,payment_method,payments(amount),voucher_code,created_at,order_items(product_id,product_name,image_url,variant_name,slot_starts_at,nights,stay_details,unit_price,quantity,outlet_id,fulfil_status,products(cover_url,categories(slug)))";
 
 export function mapOrder(row: OrderRow): Order {
   return {
@@ -566,6 +568,7 @@ type WalletTransactionRow = {
   note: string | null;
   created_at: string;
   orders?: { display_id: string | null } | null;
+  withdrawal_requests?: { status: string } | null;
 };
 
 type ExternalPurchaseRow = {
@@ -578,6 +581,7 @@ type ExternalPurchaseRow = {
     user_id: string;
     status: string;
     payment_method: string | null;
+    display_id?: string | null;
   } | null;
 };
 
@@ -590,9 +594,10 @@ type ExternalRefundRow = {
   status: string;
   processed_at: string | null;
   created_at: string;
+  orders?: { display_id?: string | null } | null;
 };
 
-const WALLET_TRANSACTION_SELECT = "id,user_id,wallet_id,order_id,withdrawal_id,type,amount_sen,bucket,direction,note,created_at,orders(display_id)";
+const WALLET_TRANSACTION_SELECT = "id,user_id,wallet_id,order_id,withdrawal_id,type,amount_sen,bucket,direction,note,created_at,orders(display_id),withdrawal_requests(status)";
 
 function mapWalletTransaction(row: WalletTransactionRow): WalletTransaction {
   return {
@@ -602,6 +607,7 @@ function mapWalletTransaction(row: WalletTransactionRow): WalletTransaction {
     orderId: row.order_id,
     orderReference: row.orders?.display_id ?? null,
     withdrawalId: row.withdrawal_id,
+    withdrawalStatus: row.withdrawal_requests?.status ?? null,
     type: row.type,
     amount: Number(row.amount_sen) / 100,
     bucket: row.bucket,
@@ -618,6 +624,7 @@ function mapExternalPurchase(row: ExternalPurchaseRow, userId: string): WalletTr
     userId: row.orders?.user_id ?? userId,
     walletId: null,
     orderId: row.order_id,
+    orderReference: row.orders?.display_id ?? null,
     withdrawalId: null,
     type: "spend",
     amount: Number(row.amount),
@@ -638,6 +645,7 @@ function mapExternalRefund(row: ExternalRefundRow, userId: string): WalletTransa
     userId,
     walletId: null,
     orderId: row.order_id,
+    orderReference: row.orders?.display_id ?? null,
     withdrawalId: null,
     type: "refund",
     amount: externalAmount,
@@ -747,7 +755,7 @@ export async function getCustomerWalletTransactionPage(
     ? (() => {
         // Query settled external payment cash (including external leg of wallet_split).
         let query = supabase.from("payments")
-          .select("id,order_id,method,amount,created_at,orders!inner(user_id,status,payment_method)", { count: "exact" })
+          .select("id,order_id,method,amount,created_at,orders!inner(user_id,status,payment_method,display_id)", { count: "exact" })
           .eq("orders.user_id", userId)
           .in("orders.status", ["paid", "completed", "refunded"])
           .neq("orders.payment_method", "wallet")
@@ -769,7 +777,7 @@ export async function getCustomerWalletTransactionPage(
   const refundPromise = includeExternalRefunds
     ? (() => {
         let query = supabase.from("refunds")
-          .select("id,order_id,amount,external_amount_sen,funding_snapshot_at,status,processed_at,created_at,orders!inner(user_id,payment_method)", { count: "exact" })
+          .select("id,order_id,amount,external_amount_sen,funding_snapshot_at,status,processed_at,created_at,orders!inner(user_id,payment_method,display_id)", { count: "exact" })
           .eq("status", "processed")
           .eq("orders.user_id", userId)
           .neq("orders.payment_method", "wallet")

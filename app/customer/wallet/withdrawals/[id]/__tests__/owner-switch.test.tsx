@@ -28,9 +28,8 @@ vi.mock('lucide-react', () => ({
 vi.mock('@/components/providers/auth', () => ({
   useAuth: () => ({ currentUser: mocks.currentUser }),
 }));
-vi.mock('@/components/customer/customer-breadcrumbs', () => ({
-  CustomerBackLink: () => <a>Back</a>,
-}));
+vi.mock('@/components/shared/breadcrumbs', () => ({ Breadcrumbs: () => <a>Back</a> }));
+vi.mock('@/components/customer/status-tag', () => ({ StatusTag: ({ label }: { label: React.ReactNode }) => <span>{label}</span> }));
 vi.mock('@/components/customer/guest-account-empty-state', () => ({
   GuestAccountEmptyState: () => null,
 }));

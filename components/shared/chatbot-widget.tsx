@@ -40,6 +40,7 @@ import { useAuth } from "@/components/providers/auth";
 import { useSupportChat } from "@/components/providers/support-chat";
 import { useSpeechInput, resolveRecognitionLang, type SpeechInputErrorKind } from "@/hooks/use-speech-input";
 import { ChatWidgetInbox } from "@/components/shared/chat-widget/chat-widget-inbox";
+import { SupportTicketPanel } from "@/components/customer/support-ticket-panel";
 import { ChatWidgetVendorThread } from "@/components/shared/chat-widget/chat-widget-vendor-thread";
 import { ChatbotComparisonTable, ChatbotListingLinks, ChatbotRefundCard } from "@/components/shared/chat-widget/chatbot-agent-results";
 import type { ChatListing, RefundProposal } from "@/lib/chatbot/agent";
@@ -152,18 +153,19 @@ async function postFeedback(payload: Record<string, unknown>) {
   }
 }
 
-export function ChatbotWidget(props: { hideLauncherOnMobile?: boolean }) {
+export function ChatbotWidget(props: { hideLauncherOnMobile?: boolean; /** Support tickets with an answer the customer has not opened. */ unreadTickets?: number }) {
   const { currentUser } = useAuth();
   if (currentUser && currentUser.role !== "customer") return null;
   return <CustomerChatbotWidget key={currentUser?.id ?? "guest"} {...props} />;
 }
 
-function CustomerChatbotWidget({ hideLauncherOnMobile = false }: { hideLauncherOnMobile?: boolean }) {
+function CustomerChatbotWidget({ hideLauncherOnMobile = false, unreadTickets = 0 }: { hideLauncherOnMobile?: boolean; unreadTickets?: number }) {
   // Lifted to context (CLAUDE-SUPPORT-MUTE-REPORT.md Feature 1) so other
   // entry points — the profile page's "Contact Support" button, outlet and
   // activity page "Message vendor" buttons — can open this same widget
   // instance instead of building a second chat surface.
   const { open, setOpen, selected, selectChat, pendingContext, clearPendingContext, unreadChatCount } = useSupportChat();
+  const unreadCount = unreadChatCount + unreadTickets;
   const { currentUser } = useAuth();
   const { t, i18n } = useTranslation("common");
   const { t: tCustomer } = useTranslation("customer");
@@ -409,9 +411,6 @@ function CustomerChatbotWidget({ hideLauncherOnMobile = false }: { hideLauncherO
           <div className="flex items-center justify-between border-b border-border bg-primary px-4 py-3 text-primary-foreground">
             <span className="text-sm font-semibold">{t("chatbot.title")}</span>
             <div className="flex items-center gap-3">
-              <Link href="/customer/support" className="text-[0.6875rem] underline opacity-90 hover:opacity-100">
-                {t("chatbot.myTickets")}
-              </Link>
               <button onClick={() => setExpanded((current) => !current)} aria-label={expanded ? t("chatbot.collapseChat") : t("chatbot.expandChat")}>
                 {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
               </button>
@@ -440,6 +439,8 @@ function CustomerChatbotWidget({ hideLauncherOnMobile = false }: { hideLauncherO
 
             {selected?.kind === "vendor" && currentUser ? (
               <ChatWidgetVendorThread threadId={selected.threadId} currentUserId={currentUser.id} onBack={() => selectChat(null)} />
+            ) : selected?.kind === "ticket" && currentUser ? (
+              <SupportTicketPanel key={selected.ticketId} ticketId={selected.ticketId} onBack={() => selectChat(null)} />
             ) : selected?.kind === "support" ? (
               <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <button onClick={() => selectChat(null)} className="flex items-center gap-1.5 border-b border-border px-3 py-2 text-xs font-semibold text-muted-foreground transition hover:text-foreground sm:hidden">
@@ -556,9 +557,7 @@ function CustomerChatbotWidget({ hideLauncherOnMobile = false }: { hideLauncherO
                               <p className="text-xs text-muted-foreground">
                                 {t("strictMigration.chatbotTicketCreated", { id: m.ticketId?.slice(0, 8).toUpperCase() })}
                               </p>
-                              <Link href={`/customer/support/${m.ticketId}`} className="text-xs text-primary underline">
-                                {t("chatbot.viewMyTickets")}
-                              </Link>
+                              {m.ticketId && <button type="button" onClick={() => selectChat({ kind: "ticket", ticketId: m.ticketId! })} className="cursor-pointer text-xs text-primary underline">{t("chatbot.viewMyTickets")}</button>}
                             </div>
                           )}
                         </div>
@@ -767,9 +766,9 @@ function CustomerChatbotWidget({ hideLauncherOnMobile = false }: { hideLauncherO
           aria-label={t("accessibility.openChat")}
         >
           <MessageCircle size={22} />
-          {unreadChatCount > 0 && (
+          {unreadCount > 0 && (
             <span className="absolute -right-1 -top-1 min-w-5 rounded-full border border-primary/15 bg-white px-1.5 text-center text-[0.625rem] font-bold leading-4 text-primary shadow-sm dark:border-border dark:bg-card dark:text-foreground">
-              {unreadChatCount > 99 ? "99+" : unreadChatCount}
+              {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}
         </Button>

@@ -26,6 +26,10 @@ vi.mock("lucide-react", () => {
     Ban: Icon, Clock: Icon, Minus: Icon, Pause: Icon, PencilLine: Icon,
   };
 });
+vi.mock("@/components/customer/support-ticket-panel", () => ({ SupportTicketPanel: ({ ticketId }: { ticketId: string }) => <div>ticket-panel:{ticketId}</div> }));
+vi.mock("@/components/shared/toolbar-select", () => ({
+  ToolbarSelect: ({ options, onChange }: { options: { value: string; label: string }[]; onChange: (value: string) => void }) => <>{options.map((option) => <button key={option.value} type="button" onClick={() => onChange(option.value)}>{option.label}</button>)}</>,
+}));
 vi.mock("@/components/ui/button", () => ({ Button: (props: React.ComponentProps<"button">) => <button {...props} /> }));
 vi.mock("@/components/utils", () => ({ cn: (...values: unknown[]) => values.filter(Boolean).join(" ") }));
 vi.mock("@/components/providers/auth", () => ({ useAuth: mocks.useAuth }));
@@ -436,7 +440,8 @@ describe("Task 5 shared runtime behavior", () => {
 
     await click(findButton("Yes translated"));
     expect(ticketPayload).toEqual({ sessionKey: "chat-session-1", messageId: "message-zh-1", subject: question, body: question });
-    expect(findElements(container, (element) => element.tagName === "A" && element.getAttribute("href") === "/customer/support/ticket-zh-1")).toHaveLength(1);
+    await click(findElements(container, (element) => element.tagName === "BUTTON" && element.textContent.includes("viewMyTickets")).at(0) ?? findButton("Translated my tickets"));
+    expect(container.textContent).toContain("ticket-panel:ticket-zh-1");
   });
 
   it("requires sign-in before a guest can create a ticket with no accessible owner", async () => {
@@ -484,7 +489,8 @@ describe("Task 5 shared runtime behavior", () => {
     expect(findElements(container, (element) => element.tagName === "A" && element.getAttribute("href") === "/customer/orders/123e4567-e89b-42d3-a456-426614174000")).toHaveLength(1);
     await click(findButton("Yes translated"));
     expect(ticketPayload?.orderId).toBe("123e4567-e89b-42d3-a456-426614174000");
-    expect(findElements(container, (element) => element.tagName === "A" && element.getAttribute("href") === "/customer/support/123e4567-e89b-42d3-a456-426614174001")).toHaveLength(1);
+    await click(findElements(container, (element) => element.tagName === "BUTTON" && element.textContent.includes("viewMyTickets")).at(0) ?? findButton("Translated my tickets"));
+    expect(container.textContent).toContain("ticket-panel:123e4567-e89b-42d3-a456-426614174001");
   });
 
   it("opens a vendor thread from the merged widget's left pane", async () => {

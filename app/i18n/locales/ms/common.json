@@ -655,6 +655,12 @@
           "body": "Kedai tidak lagi digantung. Sambung atau tolak pengeluaran ini."
         }
       }
+    },
+    "unreadOnly": "Belum dibaca sahaja",
+    "actions": {
+      "reply": "Balas",
+      "continue": "Teruskan",
+      "view": "Lihat"
     }
   },
   "ticket": {

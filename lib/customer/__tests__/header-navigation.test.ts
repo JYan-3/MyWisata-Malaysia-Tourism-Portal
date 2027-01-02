@@ -33,13 +33,11 @@ describe("customer header navigation", () => {
 
     expect(getAllAccountRoutes()).toEqual([
       "/customer/saved",
-      "/customer/activity?tab=itinerary",
       "/customer/orders",
       "/customer/vouchers",
       "/customer/wallet",
       "/customer/profile",
       "/customer/preferences",
-      "/customer/support",
       "/legal/privacy",
       "/customer/affiliate",
       "/customer/profile/register-vendor",

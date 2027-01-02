@@ -32,7 +32,7 @@ const contentCardFiles = [
   "app/customer/orders/page.tsx",
   "app/customer/orders/[id]/page.tsx",
   "app/customer/vouchers/voucher-hub-client.tsx",
-  "app/customer/calendar/page.tsx",
+  "components/customer/bookings-calendar.tsx",
   "components/customer/booking-day-drawer.tsx",
   "components/customer/refund-request-dialog.tsx",
   "components/customer/wallet/customer-transaction-history.tsx",
@@ -42,7 +42,7 @@ const contentCardFiles = [
   "app/customer/activity/[id]/purchase-panel.tsx",
   "app/customer/trip/[tripId]/trip-planner-client.tsx",
   "app/customer/recommendations/page.tsx",
-  "app/customer/support/[id]/page.tsx",
+  "components/customer/support-ticket-panel.tsx",
   "app/customer/design-demo/design-demo-client.tsx",
 ];
 

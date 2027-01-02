@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  CheckCircle2, Building2, AlertCircle,
+  Building2,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/auth";
 import {
@@ -13,6 +13,7 @@ import {
   getMyWithdrawalById,
 } from "@/backend/domains/commerce";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { GuestAccountEmptyState } from "@/components/customer/guest-account-empty-state";
 import { CustomerField, CustomerPageShell, CustomerPageTitle } from "@/components/customer/customer-page-shell";
 import type { WithdrawalRequest } from "@/backend/core/types";
@@ -26,7 +27,6 @@ import { formatMYR, formatMYRNumber } from "@/lib/i18n/format";
 import { toSen } from "@/lib/wallet/amounts";
 import { WalletBalanceSummary, type WalletBuckets } from "@/components/customer/wallet/wallet-balance-summary";
 import { PayoutReadiness, type CustomerConnectStatus } from "@/components/customer/wallet/payout-readiness";
-import { WithdrawalHistory, WithdrawalList } from "@/components/customer/wallet/withdrawal-list";
 import { CustomerTransactionHistory } from "@/components/customer/wallet/customer-transaction-history";
 import type { CustomerWalletCapabilities } from "@/lib/wallet/customer-capabilities";
 import { isSettlementPending, startSettlementPolling } from "@/lib/wallet/settlement-polling";
@@ -44,6 +44,9 @@ type PayoutCapabilities = {
 const WALLET_READ_TIMEOUT_MS = 8_000;
 const WITHDRAWAL_ACTION_TIMEOUT_MS = 15_000;
 const WITHDRAWAL_RECONCILIATION_DELAYS_MS = [0, 1_500, 3_000] as const;
+const TOP_UP_QUICK_AMOUNTS = [20, 50, 100, 200] as const;
+const NOTICE_CLASS = "flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-secondary px-4 py-3 text-sm text-foreground";
+const MONEY_INPUT_CLASS = "h-14 w-full rounded-[10px] border border-border bg-background px-4 text-2xl font-bold tabular-nums text-primary outline-none focus:ring-2 focus:ring-primary/30";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function walletSummaryEndpoint(destinationId: string) {
@@ -161,7 +164,7 @@ function WalletContent() {
   }, []);
 
   const displayGroups = getWithdrawalDisplayGroups(withdrawals ?? [], buckets?.earnings ?? 0);
-  const { pending, pendingTotal, availableEarnings } = displayGroups;
+  const { pendingTotal, availableEarnings } = displayGroups;
   const walletReady = buckets !== null && withdrawals !== null;
   const resolvedAvailableEarnings = walletReady ? availableEarnings : 0;
   const returningFromOnboarding = onboardComplete || onboardRefresh;
@@ -603,7 +606,7 @@ function WalletContent() {
       return;
     }
 
-    setShowWithdraw((value) => !value);
+    setShowWithdraw(true);
   }
 
   async function handleAddTngDestination() {
@@ -1076,7 +1079,7 @@ function WalletContent() {
   if (!authLoading && !currentUser) {
     return (
       <>
-        <CustomerPageTitle eyebrow={tCustomer("accountGroups.paymentsVerification")} title={tCustomer("ui.wallet.title")} />
+        <CustomerPageTitle title={tCustomer("ui.wallet.title")} />
         <CustomerPageShell wide className="pt-0 sm:pt-0">
           <GuestAccountEmptyState title={tCustomer("ui.wallet.title")} description={tCustomer("ui.guest.accountHint")} nextPath="/customer/wallet" />
         </CustomerPageShell>
@@ -1084,43 +1087,34 @@ function WalletContent() {
     );
   }
 
+  // A wallet that is ready to pay out needs no setup card, unless Stripe just sent the customer back or reports a problem.
+  const payoutReady = Boolean(readiness?.canWithdraw) && !returningFromOnboarding && ["idle", "loading", "payouts_enabled"].includes(connectStatus);
+  const payoutSetup = showPayoutSetup && !payoutReady && (!readiness?.canWithdraw || usesStripeDestination)
+    ? <PayoutReadiness readiness={readiness} connectStatus={connectStatus} error={onboardError} requestId={onboardRequestId} busy={onboarding} onSetup={() => void handleConnectOnboard()} onRetry={() => void refreshConnectStatus()} />
+    : null;
+
   return (
     <>
-      <CustomerPageTitle
-        eyebrow={tCustomer("accountGroups.paymentsVerification")}
-        title={tCustomer("ui.wallet.title")}
-      />
+      <CustomerPageTitle title={tCustomer("ui.wallet.title")} />
 
       <CustomerPageShell wide className="pt-0 sm:pt-0">
 
       {/* ── Banners ── */}
       {withdrawalSubmitted ? (
-        <div className="mb-6 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 px-4 py-3 flex items-center gap-3 text-emerald-800 dark:text-emerald-200 text-sm">
-          <CheckCircle2 size={16} className="shrink-0" />
-          <span>{tCustomer("ui.wallet.withdrawalSubmitted")}</span>
-        </div>
+        <div role="status" className={NOTICE_CLASS}><span>{tCustomer("ui.wallet.withdrawalSubmitted")}</span></div>
       ) : topUpOperation?.state === "credited" && (
-        <div className="mb-6 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 px-4 py-3 flex items-center gap-3 text-emerald-800 dark:text-emerald-200 text-sm">
-          <CheckCircle2 size={16} className="shrink-0" />
-          <span>{tCustomer("ui.wallet.topupSuccess")}</span>
-        </div>
+        <div role="status" className={NOTICE_CLASS}><span>{tCustomer("ui.wallet.topupSuccess")}</span></div>
       )}
       {onboardComplete && (
-        <div className="mb-6 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 px-4 py-3 flex items-center gap-3 text-emerald-800 dark:text-emerald-200 text-sm">
-          <CheckCircle2 size={16} className="shrink-0" />
-          <span>{tCustomer("ui.wallet.bankSetupSubmitted")}</span>
-        </div>
+        <div role="status" className={NOTICE_CLASS}><span>{tCustomer("ui.wallet.bankSetupSubmitted")}</span></div>
       )}
       {onboardRefresh && (
-        <div className="mb-6 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 px-4 py-3 flex items-center gap-3 text-amber-800 dark:text-amber-200 text-sm">
-          <AlertCircle size={16} className="shrink-0" />
-          <span>{tCustomer("ui.wallet.setupExpired")}</span>
-        </div>
+        <div role="status" className={NOTICE_CLASS}><span>{tCustomer("ui.wallet.setupExpired")}</span></div>
       )}
       {walletLoadError && (
-        <div role="alert" className="mb-6 rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+        <div role="alert" className={NOTICE_CLASS}>
           <p>{walletLoadError}</p>
-          <Button type="button" size="sm" variant="outline" className="mt-3" onClick={() => void loadWallet()}>
+          <Button type="button" size="sm" variant="outline" onClick={() => void loadWallet()}>
             {tCustomer("ui.wallet.retryWallet")}
           </Button>
         </div>
@@ -1128,19 +1122,21 @@ function WalletContent() {
 
       <WalletBalanceSummary
         buckets={buckets}
-        onTopUp={() => { if (!gate(CUSTOMER_CAPABILITY.WALLET_TOP_UP, "/customer/wallet")) return; setShowTopUp((value) => !value); setShowWithdraw(false); }}
+        minimumWithdrawalRm={minimumWithdrawalRm}
+        withdrawalOutcomePending={withdrawalOutcomePending}
+        onTopUp={() => { if (!gate(CUSTOMER_CAPABILITY.WALLET_TOP_UP, "/customer/wallet")) return; setShowTopUp(true); setShowWithdraw(false); }}
         onWithdraw={() => void openWithdraw()}
         withdrawalsPaused={readiness?.withdrawalBlocked === "vendor_suspended"}
       />
 
       {!topUpOperation && topUpError && !showTopUp && (
-        <div role="alert" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+        <div role="alert" className={NOTICE_CLASS}>
           {topUpError}
         </div>
       )}
 
       {topUpOperation && topUpOperation.state !== "credited" && (
-        <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+        <div role="status" className={NOTICE_CLASS}>
           <span>{topUpError || (isWalletTopUpPending(topUpOperation)
             ? tCustomer("ui.wallet.walletTopUpChecking")
             : topUpOperation.state === "open"
@@ -1171,7 +1167,7 @@ function WalletContent() {
       )}
 
       {withdrawalOutcomePending && !showWithdraw && (
-        <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+        <div role="status" className={NOTICE_CLASS}>
           <span>{confirmingWithdrawal ? tCustomer("ui.wallet.confirmingWithdrawal") : tCustomer("ui.wallet.withdrawalOutcomeUnknown")}</span>
           <Button type="button" size="sm" variant="outline" disabled={confirmingWithdrawal} onClick={() => setShowWithdraw(true)}>
             {tCustomer("ui.wallet.resumeWithdrawalCheck")}
@@ -1180,16 +1176,15 @@ function WalletContent() {
       )}
 
       {/* Stripe payout setup is intentionally hidden until a withdrawal-related JIT trigger. */}
-      {showPayoutSetup && (!readiness?.canWithdraw || usesStripeDestination) && (
-        <PayoutReadiness readiness={readiness} connectStatus={connectStatus} error={onboardError} requestId={onboardRequestId} busy={onboarding} onSetup={() => void handleConnectOnboard()} onRetry={() => void refreshConnectStatus()} />
-      )}
+      {!showWithdraw && payoutSetup}
 
       {/* ── Top-up form ── */}
-      {showTopUp && (
-        <form onSubmit={handleTopUp} className="rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-4">
-          <h2 className="font-bold text-foreground">{tCustomer("ui.wallet.topUpCard")}</h2>
+      <Dialog open={showTopUp} onOpenChange={setShowTopUp}>
+        <DialogContent aria-describedby={undefined} className="sm:max-w-md">
+        <DialogHeader><DialogTitle>{tCustomer("ui.wallet.topUpCard")}</DialogTitle></DialogHeader>
+        <form onSubmit={handleTopUp} className="space-y-4">
           <CustomerField>
-            <label htmlFor="customer-wallet-topup-amount" className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{tCustomer("ui.wallet.amountRm")}</label>
+            <label htmlFor="customer-wallet-topup-amount" className="text-sm font-semibold text-foreground">{tCustomer("ui.wallet.amountRm")}</label>
             <input
               id="customer-wallet-topup-amount"
               type="number" min={STRIPE_TOP_UP_MINIMUM_RM} max={STRIPE_TOP_UP_MAXIMUM_RM} step="0.01" required
@@ -1201,12 +1196,17 @@ function WalletContent() {
                 }
               }}
               placeholder={tCustomer("ui.wallet.amountPlaceholder")}
-              className="w-full px-3 py-2.5 text-sm rounded-xl border border-border bg-background text-foreground outline-none focus:ring-2 focus:ring-primary/30"
+              className={MONEY_INPUT_CLASS}
             />
+            <div className="grid grid-cols-4 gap-2">
+              {TOP_UP_QUICK_AMOUNTS.map((amount) => (
+                <Button key={amount} type="button" variant="outline" className="h-11 px-0" onClick={() => { setTopUpAmount(String(amount)); setTopUpError(""); }}>{`RM${amount}`}</Button>
+              ))}
+            </div>
             <p className="text-xs text-muted-foreground">{tCustomer("ui.wallet.maximumTopUp", { amount: topUpMaximumAmountLabel })}</p>
           </CustomerField>
           <p className="text-xs text-muted-foreground">{tCustomer("ui.wallet.stripeRedirect")}</p>
-          {topUpError && <p className="text-xs text-red-500">{topUpError}</p>}
+          {topUpError && <p className="text-xs text-destructive">{topUpError}</p>}
           <div className="flex gap-2">
             <Button type="submit" disabled={toppingUp || cancellingTopUp} className="flex-1">
               {toppingUp ? tCustomer("ui.states.loading") : tCustomer("ui.wallet.continuePayment")}
@@ -1214,12 +1214,15 @@ function WalletContent() {
             <Button type="button" variant="outline" onClick={() => setShowTopUp(false)}>{tCustomer("ui.wallet.cancel")}</Button>
           </div>
         </form>
-      )}
+        </DialogContent>
+      </Dialog>
 
       {/* ── Withdrawal form ── */}
-      {showWithdraw && (
-        <form onSubmit={handleWithdraw} className="rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-4">
-          <h2 className="font-bold text-foreground">{tCustomer("ui.wallet.requestWithdrawal")}</h2>
+      <Dialog open={showWithdraw} onOpenChange={setShowWithdraw}>
+        <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
+        <DialogHeader><DialogTitle>{tCustomer("ui.wallet.requestWithdrawal")}</DialogTitle></DialogHeader>
+        {payoutSetup}
+        <form onSubmit={handleWithdraw} className="space-y-4">
 
           {/* Earnings are already reduced by the submission RPC; reserved is shown separately. */}
           <div className="rounded-xl bg-muted/50 px-4 py-3 space-y-1 text-xs">
@@ -1228,7 +1231,7 @@ function WalletContent() {
               <span className="font-sans">{formatMYR(buckets?.earnings ?? 0)}</span>
             </div>
             {pendingTotal > 0 && (
-              <div className="flex justify-between text-amber-600 dark:text-amber-300">
+              <div className="flex justify-between text-muted-foreground">
                 <span>{tCustomer("ui.wallet.reservedRequests")}</span>
                 <span className="font-sans">{formatMYR(pendingTotal)}</span>
               </div>
@@ -1240,14 +1243,14 @@ function WalletContent() {
           </div>
 
           <CustomerField>
-            <label htmlFor="customer-wallet-withdrawal-amount" className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{tCustomer("ui.wallet.amountRm")}</label>
+            <label htmlFor="customer-wallet-withdrawal-amount" className="text-sm font-semibold text-foreground">{tCustomer("ui.wallet.amountRm")}</label>
             <input
               id="customer-wallet-withdrawal-amount"
               type="number" min={minimumWithdrawalRm} step="0.01" required disabled={withdrawalOutcomePending}
               value={withdrawAmount}
               onChange={(e) => setWithdrawAmount(e.target.value)}
               placeholder={tCustomer("ui.wallet.amountPlaceholder")}
-              className="w-full px-3 py-2.5 text-sm rounded-xl border border-border bg-background text-foreground outline-none focus:ring-2 focus:ring-primary/30"
+              className={MONEY_INPUT_CLASS}
             />
             <button
               type="button"
@@ -1264,7 +1267,7 @@ function WalletContent() {
           </CustomerField>
 
           <div className="space-y-2">
-            <label htmlFor="customer-wallet-withdrawal-destination" className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{tCustomer("ui.wallet.destination")}</label>
+            <label htmlFor="customer-wallet-withdrawal-destination" className="text-sm font-semibold text-foreground">{tCustomer("ui.wallet.destination")}</label>
             {destinations.length > 0 ? (
               <>
                 <select
@@ -1330,7 +1333,7 @@ function WalletContent() {
                     </div>
                   );
                 })()}
-                {destinationActionError && <p role="alert" className="text-xs text-red-500">{destinationActionError}</p>}
+                {destinationActionError && <p role="alert" className="text-xs text-destructive">{destinationActionError}</p>}
               </>
             ) : (
               <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-border bg-muted/30 text-sm text-muted-foreground">
@@ -1384,7 +1387,7 @@ function WalletContent() {
                         </Button>
                       </div>
                     )}
-                    {tngDestinationError && <p id="tng-destination-error" role="alert" className="text-xs text-red-500">{tngDestinationError}</p>}
+                    {tngDestinationError && <p id="tng-destination-error" role="alert" className="text-xs text-destructive">{tngDestinationError}</p>}
                     <div className="flex gap-2">
                       {tngIdentity && (
                         <Button type="button" size="sm" onClick={() => void handleAddTngDestination()} disabled={addingTngDestination}>
@@ -1408,11 +1411,11 @@ function WalletContent() {
           </div>
 
           {(toSen(withdrawAmount) ?? 0) >= Math.round(dualApprovalThresholdRm * 100) && (
-            <p className="text-xs text-amber-600 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-lg px-3 py-2">
+            <p className="rounded-[10px] border border-border bg-secondary px-3 py-2 text-xs text-foreground">
               {tCustomer("ui.wallet.dualApprovalWarning")}
             </p>
           )}
-          {confirmingWithdrawal && <p role="status" className="text-xs text-amber-700 dark:text-amber-200">{tCustomer("ui.wallet.confirmingWithdrawal")}</p>}
+          {confirmingWithdrawal && <p role="status" className="text-xs text-muted-foreground">{tCustomer("ui.wallet.confirmingWithdrawal")}</p>}
           {(withdrawError || withdrawalOutcomePending) && <ApiErrorNotice message={withdrawError || tCustomer("ui.wallet.withdrawalOutcomeUnknown")} requestId={withdrawRequestId} />}
           <div className="flex gap-2">
             <Button type="submit" disabled={withdrawing || confirmingWithdrawal || managingDestinationId !== null || addingTngDestination || withdrawAmount.trim() === "" || showAddTngDestination || (!withdrawalOutcomePending && (!walletReady || resolvedAvailableEarnings <= 0 || !readiness?.canWithdraw))} className="flex-1">
@@ -1421,11 +1424,10 @@ function WalletContent() {
             <Button type="button" variant="outline" onClick={() => setShowWithdraw(false)}>{tCustomer("ui.wallet.cancel")}</Button>
           </div>
         </form>
-      )}
+        </DialogContent>
+      </Dialog>
 
-      <WithdrawalList pending={pending} />
-      {currentUser && <WithdrawalHistory key={`withdrawal-history:${currentUser.id}:${historyRefreshKey}`} userId={currentUser.id} />}
-      {currentUser && <CustomerTransactionHistory key={`transaction-history:${currentUser.id}`} userId={currentUser.id} refreshKey={historyRefreshKey} />}
+      {currentUser && <CustomerTransactionHistory key={`transaction-history:${currentUser.id}`} userId={currentUser.id} refreshKey={historyRefreshKey} pendingRewards={buckets?.pendingEarnings ?? 0} />}
       </CustomerPageShell>
     </>
   );

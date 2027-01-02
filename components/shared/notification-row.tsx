@@ -72,6 +72,8 @@ export function NotificationRow({
   onNavigate,
   markingRead = false,
   variant = "popover",
+  detailed = false,
+  actionLabel,
 }: {
   item: NotificationRowItem;
   title: string;
@@ -83,6 +85,10 @@ export function NotificationRow({
   onNavigate?: (item: NotificationRowItem) => void;
   markingRead?: boolean;
   variant?: "popover" | "page";
+  /** The customer page: a larger icon, the whole text and the exact time. */
+  detailed?: boolean;
+  /** What opening the linked page does; the row itself is the link. */
+  actionLabel?: string;
 }) {
   const isUnread = !item.readAt;
   const cleanBody = humanizeNotificationText(body);
@@ -95,20 +101,20 @@ export function NotificationRow({
       <span
         aria-hidden="true"
         className={`mt-0.5 flex shrink-0 items-center justify-center rounded-xl transition-colors ${
-          isPage ? "size-9" : "size-8"
+          detailed ? "size-12" : isPage ? "size-9" : "size-8"
         } ${
           isUnread
             ? "bg-primary/[0.09] text-primary dark:bg-primary/20 dark:text-primary"
             : "bg-muted/80 text-muted-foreground dark:bg-secondary/70"
         }`}
       >
-        <NotificationCategoryIcon category={item.category} type={item.type} size={isPage ? 17 : 15} />
+        <NotificationCategoryIcon category={item.category} type={item.type} size={detailed ? 22 : isPage ? 17 : 15} />
       </span>
 
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2.5">
           <span
-            className={`min-w-0 flex-1 line-clamp-2 break-words ${
+            className={`min-w-0 flex-1 ${detailed ? "" : "line-clamp-2"} break-words ${
               isPage ? "text-sm" : "text-[13px]"
             } leading-snug ${
               isUnread ? "font-semibold text-foreground" : "font-medium text-foreground/85"
@@ -116,23 +122,25 @@ export function NotificationRow({
           >
             {title}
           </span>
-          <time
+          {!detailed && <time
             dateTime={item.createdAt}
             title={fullTime}
             className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground/85"
           >
             {relativeTime || fullTime}
-          </time>
+          </time>}
         </span>
 
         <span
           className={`mt-0.5 block leading-relaxed text-muted-foreground ${
-            isPage ? "text-[13px] line-clamp-3" : "text-xs line-clamp-2"
+            detailed ? "break-words text-[13px]" : isPage ? "text-[13px] line-clamp-3" : "text-xs line-clamp-2"
           }`}
         >
           {cleanBody}
         </span>
+        {detailed && <time dateTime={item.createdAt} className="mt-1 block text-xs tabular-nums text-muted-foreground">{fullTime}</time>}
       </span>
+      {actionLabel && <span className="hidden min-h-9 shrink-0 items-center self-center rounded-[10px] border border-primary px-4 text-sm font-semibold text-primary transition-colors group-hover:border-accent group-hover:bg-accent group-hover:text-accent-foreground sm:inline-flex">{actionLabel}</span>}
     </>
   );
 

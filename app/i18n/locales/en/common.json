@@ -655,6 +655,12 @@
           "body": "The shop is no longer suspended. Resume or reject the withdrawal."
         }
       }
+    },
+    "unreadOnly": "Unread only",
+    "actions": {
+      "reply": "Reply",
+      "continue": "Continue",
+      "view": "View"
     }
   },
   "ticket": {

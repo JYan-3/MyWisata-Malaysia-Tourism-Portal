@@ -348,9 +348,9 @@ test("keeps profile drafts while two tabs refresh saved cards and mocked affilia
     const identityInput = pageA.locator('input[placeholder="e.g. Ahmad Bin Ali"]');
     await pageA.goto(new URL("/customer/profile", baseURL!).href, { waitUntil: "domcontentloaded" });
     await focus(pageA);
-    await expect(pageA.locator('[aria-current="step"]')).toContainText('Preferences', { timeout: 60_000 });
+    await expect(pageA.getByRole('button', { name: 'Change Full name' })).toBeVisible({ timeout: 60_000 });
     await pageA.screenshot({ path: `${artifacts}/profile-before-return.png`, fullPage: true });
-    await pageA.getByRole('button', { name: /Identity/ }).click();
+    await pageA.getByRole('button', { name: 'Change Full name' }).click();
     await expect(identityInput).toBeVisible({ timeout: 60_000 });
     const draftName = `QA draft ${fixture.runId.slice(0, 8)}`;
     await identityInput.fill(draftName);
@@ -362,15 +362,15 @@ test("keeps profile drafts while two tabs refresh saved cards and mocked affilia
     await focus(pageA);
     await expect.poll(() => pageA.evaluate(() => document.visibilityState)).toBe("visible");
     await expect(identityInput).toHaveValue(draftName);
-    await expect(pageA.locator('[aria-current="step"]')).toContainText("Identity");
     await pageA.screenshot({ path: `${artifacts}/profile-retained-step.png`, fullPage: true });
     const profileProbe = await readProbe(pageA);
 
     await pageA.goto(new URL("/customer/saved", baseURL!).href, { waitUntil: "domcontentloaded" });
-    await expect(pageA.getByRole("heading", { name: "Saved Places & Items", exact: true })).toBeVisible({ timeout: 60_000 });
-    const placesTab = pageA.getByRole("tab", { name: /^places\s+\d+$/i });
-    await placesTab.click();
-    await expect(placesTab).toHaveAttribute("aria-selected", "true");
+    await expect(pageA.getByRole("heading", { name: "Saved", exact: true })).toBeVisible({ timeout: 60_000 });
+    const savedFilter = pageA.getByRole("combobox", { name: "Saved content" });
+    await savedFilter.click();
+    await pageA.getByRole("option", { name: /^places \(\d+\)$/i }).click();
+    await expect(savedFilter).toContainText(/places/i);
     await pageA.screenshot({ path: `${artifacts}/saved-before-update.png`, fullPage: true });
 
     await pageB.goto(new URL("/customer", baseURL!).href, { waitUntil: "domcontentloaded" });
@@ -386,10 +386,10 @@ test("keeps profile drafts while two tabs refresh saved cards and mocked affilia
       await expect.poll(() => requestCounts.get(path) ?? 0, { timeout: 30_000 }).toBeGreaterThan(beforeSavedRefresh.get(path) ?? 0);
     }
     await expect(pageA.getByRole("heading", { name: "Penang", exact: true })).toBeVisible({ timeout: 30_000 });
-    await expect(placesTab).toHaveAttribute("aria-selected", "true");
+    await expect(savedFilter).toContainText(/places/i);
 
-    const experiencesTab = pageA.getByRole("tab", { name: /Saved items/ });
-    await experiencesTab.click();
+    await savedFilter.click();
+    await pageA.getByRole("option", { name: /^all saved/i }).click();
     await expect(pageA.getByText(catalogue.product.name, { exact: true }).first()).toBeVisible({ timeout: 30_000 });
     await expect(pageA.getByRole("heading", { name: catalogue.outlet.name, exact: true })).toBeVisible({ timeout: 30_000 });
     await pageA.screenshot({ path: `${artifacts}/saved-updated-cards.png`, fullPage: true });
@@ -405,7 +405,6 @@ test("keeps profile drafts while two tabs refresh saved cards and mocked affilia
     }
     await expect(pageA.getByText(catalogue.product.name, { exact: true })).toHaveCount(0, { timeout: 30_000 });
     await expect(pageA.getByRole("heading", { name: catalogue.outlet.name, exact: true })).toHaveCount(0, { timeout: 30_000 });
-    await placesTab.click();
     await expect(pageA.getByRole("heading", { name: "Penang", exact: true })).toHaveCount(0, { timeout: 30_000 });
     await pageA.screenshot({ path: `${artifacts}/saved-after-removal.png`, fullPage: true });
     const savedProbe = await readProbe(pageA);

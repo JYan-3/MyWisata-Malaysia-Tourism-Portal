@@ -43,7 +43,7 @@ describe("customer account page alignment", () => {
     expect(source).toContain('<CustomerPanel>');
   });
 
-  it.each(["../calendar/page.tsx", "../orders/page.tsx"])(
+  it.each(["../orders/page.tsx"])(
     "uses the shared two-anchor layout in %s",
     (path) => {
       const source = page(path);

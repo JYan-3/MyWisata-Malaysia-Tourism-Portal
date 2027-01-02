@@ -655,6 +655,12 @@
           "body": "商店已解除暂停，请恢复或拒绝这笔提现。"
         }
       }
+    },
+    "unreadOnly": "只看未读",
+    "actions": {
+      "reply": "回复",
+      "continue": "继续",
+      "view": "查看"
     }
   },
   "ticket": {

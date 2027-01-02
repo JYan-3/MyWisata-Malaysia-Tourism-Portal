@@ -34,7 +34,7 @@ vi.mock('@/components/customer/customer-page-shell', () => ({
   CustomerPageShell: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   CustomerPageTitle: ({ title, description, actions }: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode }) => <header><h1>{title}</h1>{description}{actions}</header>,
 }));
-vi.mock('@/components/customer/my-pass-dialog', () => ({ MyPassTrigger: () => null }));
+vi.mock('@/components/customer/my-pass-dialog', () => ({ MY_PASS_QR_UNDER_MAINTENANCE: true, MyPassTrigger: () => null }));
 vi.mock('@/components/customer/hold-countdown', () => ({ HoldCountdown: () => null }));
 vi.mock('@/components/customer/refund-request-dialog', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/components/customer/refund-request-dialog')>();

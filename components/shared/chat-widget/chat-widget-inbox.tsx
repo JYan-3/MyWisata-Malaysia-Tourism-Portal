@@ -11,10 +11,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BellOff, CheckCheck, MessageCircle, Search, SlidersHorizontal } from "lucide-react";
+import { BellOff, CheckCheck, LifeBuoy, MessageCircle, Search, SlidersHorizontal } from "lucide-react";
 import { chatPreview, formatChatTimestamp } from "@/lib/customer/chat-view";
 import { DEFAULT_LOCALE, isAppLocale } from "@/lib/i18n/locale";
 import { useVisibleReviewRefresh } from "@/hooks/use-visible-review-refresh";
+import { StatusTag } from "@/components/customer/status-tag";
 import type { ChatMessage, ChatThread, Outlet } from "@/backend/core/types";
 import type { SelectedChat } from "@/components/providers/support-chat";
 
@@ -22,11 +23,13 @@ import type { SelectedChat } from "@/components/providers/support-chat";
 // earns its keep on the vendor inbox, which triages many customer threads —
 // a customer here has a handful of vendor threads at most, and it nearly
 // always overlapped with Unread anyway. All/Unread stays.
-type ChatFilter = "all" | "unread";
+type ChatFilter = "all" | "unread" | "support" | "shops";
 
 const FILTERS: { value: ChatFilter; labelKey: string }[] = [
   { value: "all", labelKey: "strictMigration.chat.filters.all" },
   { value: "unread", labelKey: "strictMigration.chat.filters.unread" },
+  { value: "support", labelKey: "strictMigration.chat.filters.support" },
+  { value: "shops", labelKey: "strictMigration.chat.filters.shops" },
 ];
 
 type ChatOutlet = Pick<Outlet, "id" | "name" | "city" | "state">;
@@ -53,6 +56,8 @@ type ApiThread = {
   unread_count?: number;
   muted?: boolean;
 };
+
+type SupportTicket = { id: string; subject: string; status: "open" | "in_progress" | "resolved" | "closed"; lastActivityAt: string; unread: boolean };
 
 // Poll cadence while the widget is open; useVisibleReviewRefresh runs one
 // request at a time and pauses while the tab is hidden.
@@ -109,6 +114,9 @@ export function ChatWidgetInbox({ currentUserId, selected, onSelect, widthPx }: 
   const [filter, setFilter] = useState<ChatFilter>("all");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mutedThreadIds, setMutedThreadIds] = useState<Set<string>>(new Set());
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [ticketsFailed, setTicketsFailed] = useState(false);
+  const openTicketId = selected?.kind === "ticket" ? selected.ticketId : null;
 
   // One summary row per thread (latest message, unread count, muted), so a
   // refresh costs the same however long the conversations get.
@@ -142,6 +150,28 @@ export function ChatWidgetInbox({ currentUserId, selected, onSelect, widthPx }: 
 
   useVisibleReviewRefresh({ enabled: Boolean(currentUserId), onRefresh: loadConversations, intervalMs: LIST_REFRESH_MS });
 
+  // Tickets change far less often than chats: read them when the list opens and when the customer moves between tickets.
+  useEffect(() => {
+    if (!currentUserId) return;
+    const controller = new AbortController();
+    fetch("/api/support/tickets", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        const payload = await response.json() as { data: SupportTicket[] | null };
+        if (!response.ok || !Array.isArray(payload.data)) throw new Error("tickets_unavailable");
+        if (!controller.signal.aborted) { setTickets(payload.data); setTicketsFailed(false); }
+      })
+      .catch(() => { if (!controller.signal.aborted) setTicketsFailed(true); });
+    return () => controller.abort();
+  }, [currentUserId, openTicketId]);
+
+  const visibleTickets = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    return tickets
+      // Opening a ticket marks it read on the server; the list should not wait for its next read to agree.
+      .map((ticket) => (ticket.id === openTicketId ? { ...ticket, unread: false } : ticket))
+      .filter((ticket) => filter !== "shops" && (filter !== "unread" || ticket.unread) && (!normalizedQuery || ticket.subject.toLowerCase().includes(normalizedQuery)));
+  }, [filter, openTicketId, query, tickets]);
+
   // Read-only here — the mute toggle UI lives on ChatThreadPanel's own
   // header (rendered by the right pane's ChatWidgetVendorThread, which owns
   // the actual POST/DELETE). This list only displays the BellOff badge,
@@ -156,12 +186,18 @@ export function ChatWidgetInbox({ currentUserId, selected, onSelect, widthPx }: 
         const latest = latestByThread.get(thread.id);
         const unreadCount = unreadByThread.get(thread.id) ?? 0;
         const outlet = outlets.get(thread.outletId);
-        const matchesFilter = filter === "all" || unreadCount > 0;
+        const matchesFilter = filter === "all" || filter === "shops" || (filter === "unread" && unreadCount > 0);
         const searchable = [outlet?.name, outlet?.city, outlet?.state, latest?.text, thread.id].filter(Boolean).join(" ").toLowerCase();
         return matchesFilter && (!normalizedQuery || searchable.includes(normalizedQuery));
       })
       .sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
   }, [filter, latestByThread, outlets, query, threads, unreadByThread]);
+
+  // One list, newest first, so an answer from support is not hidden under older shop chats.
+  const conversations = useMemo(() => [
+    ...visibleTickets.map((ticket) => ({ kind: "ticket" as const, at: ticket.lastActivityAt, ticket })),
+    ...visibleThreads.map((thread) => ({ kind: "vendor" as const, at: thread.lastMessageAt, thread })),
+  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)), [visibleThreads, visibleTickets]);
 
   const isVendorSelected = (threadId: string) => selected?.kind === "vendor" && selected.threadId === threadId;
 
@@ -218,16 +254,38 @@ export function ChatWidgetInbox({ currentUserId, selected, onSelect, widthPx }: 
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
-            {loadError ? (
-              <p className="px-2 py-4 text-xs text-destructive">{loadError}</p>
-            ) : threads === null ? (
+            {loadError && <p role="alert" className="px-2 py-3 text-xs text-destructive">{loadError}</p>}
+            {ticketsFailed && filter !== "shops" && <p role="alert" className="px-2 py-3 text-xs text-destructive">{tCustomer("ui.support.loadError")}</p>}
+            {threads === null && !loadError ? (
               <p className="px-2 py-4 text-xs text-muted-foreground">{tCustomer("strictMigration.chat.loadingConversations")}</p>
-            ) : threads.length === 0 ? (
-              <p className="px-2 py-4 text-xs text-muted-foreground">{tCustomer("strictMigration.chat.noConversations")}</p>
-            ) : visibleThreads.length === 0 ? (
-              <p className="px-2 py-4 text-xs text-muted-foreground">{tCustomer("strictMigration.chat.noMatches")}</p>
+            ) : conversations.length === 0 ? (
+              !loadError && !ticketsFailed && <p className="px-2 py-4 text-xs text-muted-foreground">{tCustomer(threads?.length || tickets.length ? "strictMigration.chat.noMatches" : "strictMigration.chat.noConversations")}</p>
             ) : (
-              visibleThreads.map((thread) => {
+              conversations.map((conversation) => {
+                if (conversation.kind === "ticket") {
+                  const { ticket } = conversation;
+                  return (
+                    <button
+                      key={`ticket:${ticket.id}`}
+                      type="button"
+                      onClick={() => onSelect({ kind: "ticket", ticketId: ticket.id })}
+                      className={`mb-1 flex w-full items-start gap-2.5 rounded-xl p-2.5 text-left transition-colors ${openTicketId === ticket.id ? "bg-secondary" : "hover:bg-secondary/70"}`}
+                    >
+                      <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                        <LifeBuoy size={16} aria-hidden="true" />
+                        {ticket.unread && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-card bg-primary"><span className="sr-only">{tCustomer("strictMigration.chat.filters.unread")}</span></span>}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-start justify-between gap-1.5">
+                          <span className={`min-w-0 break-words text-xs text-foreground ${ticket.unread ? "font-bold" : "font-semibold"}`}>{ticket.subject}</span>
+                          <span className="shrink-0 text-[0.625rem] text-muted-foreground">{formatChatTimestamp(ticket.lastActivityAt, isAppLocale(i18n.resolvedLanguage) ? i18n.resolvedLanguage : DEFAULT_LOCALE)}</span>
+                        </span>
+                        <StatusTag status={ticket.status} label={tCustomer(`ui.support.status.${ticket.status}`)} className="mt-1.5" />
+                      </span>
+                    </button>
+                  );
+                }
+                const { thread } = conversation;
                 const outlet = outlets.get(thread.outletId);
                 const latest = latestByThread.get(thread.id);
                 const unreadCount = unreadByThread.get(thread.id) ?? 0;
